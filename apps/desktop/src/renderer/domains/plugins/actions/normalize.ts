@@ -1,18 +1,20 @@
 import type { ComponentType, ReactNode } from "react";
 
-/** 宿主对插件顶栏动作声明的上限，文档（`ui-slots.md`）里公开同一组数字。 */
-export const HEADER_ACTION_LIMITS = {
+/** 宿主对插件动作声明的上限，文档（`ui-slots.md`）里公开同一组数字。 */
+export const PLUGIN_ACTION_LIMITS = {
 	title: 40,
 	label: 24,
 	menuItems: 20,
 	menuLabel: 40,
-	/** 子菜单只允许一层：再深就该换成一个能搜索的列表，别在顶栏里做树。 */
+	/** 子菜单只允许一层：再深就该换成一个能搜索的列表，别在按钮上做树。 */
 	menuDepth: 1,
+	/** 悬停提示卡里的入口：多了提示卡就成了第二个菜单。 */
+	tooltipLinks: 3,
 } as const;
 
-export type HeaderActionTone = "neutral" | "info" | "success" | "warning" | "danger";
+export type PluginActionTone = "neutral" | "info" | "success" | "warning" | "danger";
 
-const TONES = new Set<HeaderActionTone>(["neutral", "info", "success", "warning", "danger"]);
+const TONES = new Set<PluginActionTone>(["neutral", "info", "success", "warning", "danger"]);
 
 export type NormalizedMenuItemKind = "item" | "checkbox" | "radio" | "label" | "loading" | "empty" | "submenu";
 
@@ -40,13 +42,21 @@ export interface NormalizedMenuItem {
 	separatorBefore?: boolean;
 }
 
-export type HeaderActionPopoverSize = "sm" | "md" | "lg";
-export type HeaderActionPopoverHost = "popover" | "dialog";
+/** 悬停提示卡里的快捷入口（输入栏动作用）。 */
+export interface NormalizedTooltipLink {
+	id: string;
+	label: string;
+	icon?: ReactNode;
+	onSelect: () => void;
+}
+
+export type PluginActionPopoverSize = "sm" | "md" | "lg";
+export type PluginActionPopoverHost = "popover" | "dialog";
 
 export interface NormalizedPopover {
 	component: ComponentType<{ close: () => void }>;
-	size: HeaderActionPopoverSize;
-	host: HeaderActionPopoverHost;
+	size: PluginActionPopoverSize;
+	host: PluginActionPopoverHost;
 	dialogTitle?: string;
 }
 
@@ -55,18 +65,22 @@ export type NormalizedBehavior =
 	| { type: "menu"; items: NormalizedMenuItem[] }
 	| { type: "popover"; popover: NormalizedPopover };
 
-export interface NormalizedHeaderAction {
+export interface NormalizedPluginAction {
 	title: string;
 	icon: ReactNode;
 	label?: string;
 	/** 只有 `"readout"` 一种取值；其他值与不传同义（按钮名称的补充）。没有 `label` 时无意义，不保留。 */
 	labelRole?: "readout";
 	badge?: number | true;
-	tone?: HeaderActionTone;
+	tone?: PluginActionTone;
 	active: boolean;
 	disabled: boolean;
 	disabledReason?: string;
 	promoteWhenActive: boolean;
+	/** 正在处理（输入栏动作用）：宿主显示转圈并拦下点击。 */
+	busy: boolean;
+	/** 悬停提示卡里的快捷入口（输入栏动作用）。 */
+	tooltipLinks: NormalizedTooltipLink[];
 	behavior: NormalizedBehavior;
 }
 
@@ -79,7 +93,7 @@ function normalizeMenuItems(raw: unknown, depth = 0): NormalizedMenuItem[] {
 	if (!Array.isArray(raw)) return [];
 	const seen = new Set<string>();
 	const items: NormalizedMenuItem[] = [];
-	for (const entry of raw.slice(0, HEADER_ACTION_LIMITS.menuItems)) {
+	for (const entry of raw.slice(0, PLUGIN_ACTION_LIMITS.menuItems)) {
 		if (entry === null || typeof entry !== "object") continue;
 		const item = entry as Record<string, unknown>;
 		if (typeof item.id !== "string" || item.id === "" || seen.has(item.id)) continue;
@@ -91,7 +105,7 @@ function normalizeMenuItems(raw: unknown, depth = 0): NormalizedMenuItem[] {
 		const onSelect = typeof item.onSelect === "function" ? (item.onSelect as () => void) : undefined;
 		// 子菜单只认 children；其余可点类型必须有 onSelect，否则这一项点了没反应。
 		const children =
-			kind === "submenu" && depth < HEADER_ACTION_LIMITS.menuDepth
+			kind === "submenu" && depth < PLUGIN_ACTION_LIMITS.menuDepth
 				? normalizeMenuItems(item.children, depth + 1)
 				: undefined;
 		const interactive = kind === "item" || kind === "checkbox" || kind === "radio";
@@ -102,20 +116,43 @@ function normalizeMenuItems(raw: unknown, depth = 0): NormalizedMenuItem[] {
 		items.push({
 			id: item.id,
 			kind,
-			label: clip(item.label, HEADER_ACTION_LIMITS.menuLabel),
+			label: clip(item.label, PLUGIN_ACTION_LIMITS.menuLabel),
 			icon: item.icon as ReactNode,
 			onSelect,
 			...(children ? { children } : {}),
 			...(kind === "checkbox" || kind === "radio" ? { checked: item.checked === true } : {}),
 			disabled: kind === "loading" || kind === "empty" || item.disabled === true,
 			...(typeof item.disabledReason === "string" && item.disabledReason.trim() !== ""
-				? { disabledReason: clip(item.disabledReason, HEADER_ACTION_LIMITS.title) }
+				? { disabledReason: clip(item.disabledReason, PLUGIN_ACTION_LIMITS.title) }
 				: {}),
 			destructive: item.destructive === true,
 			separatorBefore: item.separatorBefore === true,
 		});
 	}
 	return items;
+}
+
+/** 缺 id、名称或回调、id 重复的入口直接丢掉，超出上限的截掉。 */
+function normalizeTooltipLinks(raw: unknown): NormalizedTooltipLink[] {
+	if (!Array.isArray(raw)) return [];
+	const seen = new Set<string>();
+	const links: NormalizedTooltipLink[] = [];
+	for (const entry of raw) {
+		if (links.length >= PLUGIN_ACTION_LIMITS.tooltipLinks) break;
+		if (entry === null || typeof entry !== "object") continue;
+		const link = entry as Record<string, unknown>;
+		if (typeof link.id !== "string" || link.id === "" || seen.has(link.id)) continue;
+		if (typeof link.label !== "string" || link.label.trim() === "") continue;
+		if (typeof link.onSelect !== "function") continue;
+		seen.add(link.id);
+		links.push({
+			id: link.id,
+			label: clip(link.label, PLUGIN_ACTION_LIMITS.label),
+			...(link.icon !== undefined && link.icon !== null ? { icon: link.icon as ReactNode } : {}),
+			onSelect: link.onSelect as () => void,
+		});
+	}
+	return links;
 }
 
 /**
@@ -130,13 +167,13 @@ function normalizePopover(raw: unknown): NormalizedPopover | null {
 	if (raw === null || typeof raw !== "object") return null;
 	const options = raw as Record<string, unknown>;
 	if (!isComponent(options.component)) return null;
-	const size: HeaderActionPopoverSize = options.size === "sm" || options.size === "lg" ? options.size : "md";
+	const size: PluginActionPopoverSize = options.size === "sm" || options.size === "lg" ? options.size : "md";
 	return {
 		component: options.component,
 		size,
 		host: options.host === "dialog" ? "dialog" : "popover",
 		...(typeof options.title === "string" && options.title.trim() !== ""
-			? { dialogTitle: clip(options.title, HEADER_ACTION_LIMITS.title) }
+			? { dialogTitle: clip(options.title, PLUGIN_ACTION_LIMITS.title) }
 			: {}),
 	};
 }
@@ -147,7 +184,7 @@ function normalizePopover(raw: unknown): NormalizedPopover | null {
  * 任何一项不合法都返回 `null`（该动作不显示）并带上原因，宿主据此打一条 warn；
  * 不抛错——声明写错只会让这一个动作消失。
  */
-export function normalizeHeaderAction(raw: unknown): { value: NormalizedHeaderAction | null; problem?: string } {
+export function normalizePluginAction(raw: unknown): { value: NormalizedPluginAction | null; problem?: string } {
 	if (raw === null || raw === undefined) return { value: null };
 	if (typeof raw !== "object") return { value: null, problem: "useAction() must return an object or null" };
 	const state = raw as Record<string, unknown>;
@@ -173,22 +210,22 @@ export function normalizeHeaderAction(raw: unknown): { value: NormalizedHeaderAc
 	}
 
 	const tone =
-		typeof state.tone === "string" && TONES.has(state.tone as HeaderActionTone)
-			? (state.tone as HeaderActionTone)
+		typeof state.tone === "string" && TONES.has(state.tone as PluginActionTone)
+			? (state.tone as PluginActionTone)
 			: undefined;
 	const disabled = state.disabled === true;
 	const disabledReason =
 		disabled && typeof state.disabledReason === "string" && state.disabledReason.trim() !== ""
-			? clip(state.disabledReason, HEADER_ACTION_LIMITS.title)
+			? clip(state.disabledReason, PLUGIN_ACTION_LIMITS.title)
 			: undefined;
 	const label =
 		typeof state.label === "string" && state.label.trim() !== ""
-			? clip(state.label, HEADER_ACTION_LIMITS.label)
+			? clip(state.label, PLUGIN_ACTION_LIMITS.label)
 			: undefined;
 
 	return {
 		value: {
-			title: clip(state.title, HEADER_ACTION_LIMITS.title),
+			title: clip(state.title, PLUGIN_ACTION_LIMITS.title),
 			icon: state.icon as ReactNode,
 			...(label ? { label } : {}),
 			...(label && state.labelRole === "readout" ? { labelRole: "readout" as const } : {}),
@@ -198,6 +235,8 @@ export function normalizeHeaderAction(raw: unknown): { value: NormalizedHeaderAc
 			disabled,
 			...(disabledReason ? { disabledReason } : {}),
 			promoteWhenActive: state.promoteWhenActive === true,
+			busy: state.busy === true,
+			tooltipLinks: normalizeTooltipLinks(state.tooltipLinks),
 			behavior,
 		},
 	};
@@ -228,12 +267,12 @@ let fallbackCounter = 0;
 
 /**
  * 一次声明里「会改变屏幕上画面」的那部分内容的签名：标题、图标、角标、颜色、选中 / 禁用 / 禁用原因、
- * 点击行为的种类与菜单项文案。回调（`onClick` / `onSelect`）不在其中——它们由调用方通过 ref 始终
+ * 提示卡入口、点击行为的种类与菜单项文案。回调（`onClick` / `onSelect`）不在其中——它们由调用方通过 ref 始终
  * 指向最新的，不需要为此重新发布。
  * 探针据此判断「声明没变」就不再通知按钮组，避免插件每次重渲染（流式期间很频繁）都带动整个按钮组重渲。
  */
-export function headerActionSignature(
-	action: NormalizedHeaderAction,
+export function pluginActionSignature(
+	action: NormalizedPluginAction,
 	popoverId: (component: object) => number,
 ): string {
 	const { behavior } = action;
@@ -254,6 +293,10 @@ export function headerActionSignature(
 		action.disabled ? 1 : 0,
 		action.disabledReason ?? "",
 		action.promoteWhenActive ? 1 : 0,
+		action.busy ? 1 : 0,
+		action.tooltipLinks
+			.map((link) => `${link.id}|${link.label}|${iconSignature(link.icon, () => `l${fallbackCounter++}`)}`)
+			.join(";"),
 		behaviorPart,
 	].join("\u0001");
 }
