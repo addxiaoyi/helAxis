@@ -1,2 +1,14 @@
 # helAxis
-helAxis desktop application and core platform
+
+helAxis 桌面端与核心平台的私有开发仓库。
+
+## 仓库边界
+
+- 本仓库维护桌面应用、Agent 运行时与核心产品代码。
+- 插件源码与独立插件发布流程放在 [`helAxis-plugins`](https://github.com/addxiaoyi/helAxis-plugins)。
+- 从其他项目迁入代码前，先确认著作权、贡献授权、许可证、NOTICE 和第三方资源的再分发条件；保留依法需要的来源与署名。
+- 发布、自动更新与下载地址由 helAxis 发行方控制，不依赖公开源码仓库作为制品分发渠道。
+
+## 当前状态
+
+仓库已建立，源码尚未迁入。初始迁移需在核对上游许可和本地待提交修改后进行。
