@@ -9,7 +9,7 @@ A theme is a Module Federation remote plus a `theme.json` manifest. The entry fi
 
 - Familiarity with TypeScript, React, and Vite.
 - `@vetta-org/theme-sdk` installed (currently 0.2.0); add `@vetta-org/theme-ui` when you need surface or layout primitives. Declare both, together with React, as shared dependencies so they are not bundled into the theme output.
-- A Vetta desktop app to validate against.
+- A helAxis desktop app to validate against.
 
 ## Directory layout
 
@@ -133,5 +133,5 @@ Keep `meta.id` equal to the manifest `id`. Implement only `appearance` first and
 </Steps>
 
 <Callout title="No install or switch entry yet" type="info">
-  Release builds have no theme package installer and no user-facing UI theme switcher; see the [current distribution boundary](/themes/overview/). When developing inside the Vetta repository, use the root `bun run verify:ui:*` workflow to start a real desktop host and check loading, light and dark modes, window sizes, and theme pages.
+  Release builds have no theme package installer and no user-facing UI theme switcher; see the [current distribution boundary](/themes/overview/). When developing inside the helAxis repository, use the root `bun run verify:ui:*` workflow to start a real desktop host and check loading, light and dark modes, window sizes, and theme pages.
 </Callout>

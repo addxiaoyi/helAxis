@@ -158,7 +158,7 @@ Set-Location apps/mobile/client-android
 
 ```powershell
 $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
-$apk = "C:\develop\yiyun\vetta\open-vetta\apps\kotlin\androidApp\build\outputs\apk\debug\androidApp-debug.apk"
+$apk = "C:\develop\helvetta\apps\kotlin\androidApp\build\outputs\apk\debug\androidApp-debug.apk"
 
 & $adb devices
 & $adb install -r $apk
@@ -225,7 +225,7 @@ rg -n "osLabel|totalmem|cpus" apps/desktop/dist/main -g '*.js'
 
 ```powershell
 Get-CimInstance Win32_Process |
-  Where-Object { $_.Name -eq 'electron.exe' -and $_.CommandLine -match 'open-vetta' } |
+  Where-Object { $_.Name -eq 'electron.exe' -and $_.CommandLine -match 'helvetta' } |
   Select-Object ProcessId, ParentProcessId, CommandLine
 ```
 

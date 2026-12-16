@@ -126,10 +126,10 @@ describe("buildCommandMenuGroups", () => {
 	});
 
 	it("carries merged highlight ranges through to the rendered item", () => {
-		const entries = [entry("p1", "projects", "openvetta")];
-		const { groups } = buildCommandMenuGroups({ entries, tokens: ["open", "vetta"], labels });
+		const entries = [entry("p1", "projects", "helvetta")];
+		const { groups } = buildCommandMenuGroups({ entries, tokens: ["hel", "vetta"], labels });
 
-		expect(groups[0].items[0].titleHighlights).toEqual([{ start: 0, end: 9 }]);
+		expect(groups[0].items[0].titleHighlights).toEqual([{ start: 0, end: 8 }]);
 	});
 
 	it("puts in-progress sessions first, waiting before running regardless of match score", () => {

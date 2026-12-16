@@ -1,10 +1,10 @@
-import type { AddMarketplaceSourceInput, OpenMarketplaceCatalog, UpdateMarketplaceSourceInput } from "@preload/api";
+import type { OpenMarketplaceCatalog } from "@preload/api";
 import { i18n } from "@shared/i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 const EMPTY_CATALOG: OpenMarketplaceCatalog = { sources: [], snapshots: [], abilities: [], failedSourceIds: [] };
 
-/** Owns GitHub catalog reads and mutations; all entry points share the same request ordering. */
+/** Owns local catalog reads; all entry points share the same request ordering. */
 export function useOpenMarketplaceData() {
 	const [catalog, setCatalog] = useState<OpenMarketplaceCatalog>(EMPTY_CATALOG);
 	const [refreshing, setRefreshing] = useState(false);
@@ -42,60 +42,6 @@ export function useOpenMarketplaceData() {
 		[run],
 	);
 
-	const refreshSource = useCallback(
-		async (id: string): Promise<void> => {
-			await run(async () => {
-				await window.vetta.abilities.refreshMarketplaceSource(id);
-				return window.vetta.abilities.listOpenMarketplaces();
-			});
-		},
-		[run],
-	);
-
-	const addSource = useCallback(
-		async (input: AddMarketplaceSourceInput): Promise<void> => {
-			await run(async () => {
-				const source = await window.vetta.abilities.addMarketplaceSource(input);
-				// A valid source remains configured when syncing fails, so the user can retry it.
-				await window.vetta.abilities.refreshMarketplaceSource(source.id);
-				return window.vetta.abilities.listOpenMarketplaces();
-			});
-		},
-		[run],
-	);
-
-	const updateSource = useCallback(
-		async (id: string, input: UpdateMarketplaceSourceInput): Promise<void> => {
-			await run(async () => {
-				await window.vetta.abilities.updateMarketplaceSource(id, input);
-				if (input.ref !== undefined || input.enabled === true)
-					await window.vetta.abilities.refreshMarketplaceSource(id);
-				return window.vetta.abilities.listOpenMarketplaces();
-			});
-		},
-		[run],
-	);
-
-	const removeSource = useCallback(
-		async (id: string): Promise<void> => {
-			await run(async () => {
-				await window.vetta.abilities.removeMarketplaceSource(id);
-				return window.vetta.abilities.listOpenMarketplaces();
-			});
-		},
-		[run],
-	);
-
-	const clearCredential = useCallback(
-		async (id: string): Promise<void> => {
-			await run(async () => {
-				await window.vetta.abilities.clearMarketplaceSourceCredential(id);
-				return window.vetta.abilities.listOpenMarketplaces();
-			});
-		},
-		[run],
-	);
-
 	useEffect(() => {
 		mounted.current = true;
 		const unsubscribe = window.vetta.abilities.onOpenMarketplacesUpdated(() => {
@@ -130,5 +76,5 @@ export function useOpenMarketplaceData() {
 		outdatedNames.length ? i18n.t("abilities:error.sourcesOutdated", { names: outdatedNames.join(", ") }) : null,
 	].filter((message): message is string => message !== null);
 	const error = loadFailed ? i18n.t("abilities:error.loadFailed") : messages.join(" ") || null;
-	return { catalog, refreshing, error, load, refreshSource, addSource, updateSource, removeSource, clearCredential };
+	return { catalog, refreshing, error, load };
 }

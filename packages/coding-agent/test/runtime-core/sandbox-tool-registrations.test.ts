@@ -363,7 +363,7 @@ function createRegistrations(options: CreateRegistrationsOptions): readonly Codi
 	return sandboxTools.registrations;
 }
 
-describe("sandbox guard for read-only tools (openvetta/open-vetta#112)", () => {
+describe("sandbox guard for read-only tools (addxiaoyi/helvetta#112)", () => {
 	let home: string;
 	let cwd: string;
 

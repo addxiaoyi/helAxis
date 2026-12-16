@@ -2,29 +2,17 @@
 
 *[中文](./build-modes.md)*
 
-Vetta Desktop ships in one form: **it never talks to a Vetta server** (serv-less). Account login, subscriptions and credits, the cloud ability marketplace, and the remote model catalog are gone; see [ADR-0156](../adr/0156-desktop-drops-vetta-serv.md).
+helAxis Desktop ships as a standalone client: **it never talks to a business backend**. Account login, subscriptions and credits, the cloud ability marketplace, and the remote model catalog are gone; see [ADR-0156](../adr/0156-desktop-drops-vetta-serv.md).
 
-Everything the client needs runs locally: local sessions, the coding agent, the plugin system, themes, bring-your-own-key models, the IM gateway, the knowledge base, and an ability marketplace served from GitHub repositories.
+The distributor controls the client and local runtime: sessions and agents run locally, while users choose model providers, extension sources, and relay hosts. Workflow integrations are configured by the user.
 
-Ability sources come only from GitHub repositories and the local install state. A distribution registers an optional built-in
-source only when `VETTA_OPEN_MARKETPLACE_REPOSITORY` is explicitly configured; unset, empty, or whitespace-only means
-no registration, and there is no hard-coded repository fallback.
-Under Abilities → Marketplace sources, users can add multiple GitHub repositories and independently enable,
-auto-update, or refresh each source. A failing source does not block others. Same-name abilities retain their
-source identities; physical installation conflicts still require explicit resolution instead of silent overwrites.
-
-`VETTA_OPEN_MARKETPLACE_REPOSITORY` optionally declares the distribution's built-in source.
-Removing it does not delete persisted sources or uninstall abilities; existing sources can be disabled in the UI.
-Adding sources through the UI does not require rebuilding. Normally omit `VETTA_OPEN_MARKETPLACE_ARCHIVE_URL`
-so it follows the repository and ref. Restart development processes after editing environment files;
-subsequent repository content changes only require Refresh. See [GitHub marketplace format](../open-marketplace.md)
-for source and upgrade semantics.
+The built-in ability catalog ships with the app, so browsing and installation work offline. This build does not fetch a marketplace catalog from GitHub. Users can still configure Git/GitHub for project cloning or their own extension sources; those are separate from app updates and the built-in catalog.
 
 ---
 
 ## Building a package
 
-Windows, macOS, and Linux use the same entry point. It selects the host platform and uses updates from the `openvetta/open-vetta` GitHub Releases page. GitHub ability sources come only from environment configuration, not script defaults.
+Windows, macOS, and Linux use the same entry point. It selects the host platform. Automatic updates and installer publication use a distributor-managed HTTPS feed configured through `VETTA_UPDATE_PROVIDER=generic` and `VETTA_UPDATE_URL`.
 
 ```bash
 cd apps/desktop
@@ -37,13 +25,16 @@ To create an unpacked directory for verification:
 bun run dist:opensource -- --target dir
 ```
 
-Forks can override GitHub and marketplace coordinates in `apps/desktop/.env.opensource`:
+Configure a self-hosted update feed in `apps/desktop/.env.opensource`:
 
 ```bash
-VETTA_UPDATE_GITHUB_OWNER=your-org
-VETTA_UPDATE_GITHUB_REPO=your-fork
-VETTA_OPEN_MARKETPLACE_REPOSITORY=your-org/your-marketplace
+VETTA_UPDATE_PROVIDER=generic
+VETTA_UPDATE_URL=https://updates.example.com/desktop/stable
+VETTA_HOMEPAGE_URL=https://helaxis.example
+VETTA_MAINTAINER_EMAIL=release@helaxis.example
 ```
+
+Linux packages require your own HTTPS homepage and contact email; they appear in publisher metadata.
 
 Build environments reject `VETTA_SERVER_URL` and `VETTA_SITE_URL`: login, the official marketplace, and the remote model catalog are absent from the bundle, and setting them fails the pre-flight check.
 
@@ -62,12 +53,12 @@ Precedence: **inline on the command line > process environment > `.env.<mode>` >
 
 ### Reference: a typical `.env.production`
 
-This is what our team uses for official releases. Your production endpoint, update source and tenant are almost certainly different:
+This is an example for a self-hosted generic update feed. Replace the endpoint and bucket with your own:
 
 ```bash
 VETTA_UPDATE_PROVIDER=generic
-VETTA_UPDATE_URL=https://releases.openvetta.com/desktop/stable
-VETTA_R2_BUCKET=vetta-releases
+VETTA_UPDATE_URL=https://updates.example.com/desktop/stable
+VETTA_R2_BUCKET=your-release-bucket
 VETTA_R2_PREFIX=desktop/stable
 VETTA_TENANT=common
 VETTA_SPEECH_INPUT_ENABLED=false
@@ -76,22 +67,14 @@ VETTA_SPEECH_INPUT_ENABLED=false
 ### Reference: a typical `.env.test`
 
 ```bash
-# The default provider is stable; override VETTA_UPDATE_URL for a dedicated test feed.
+# Self-hosted test feed example.
 VETTA_UPDATE_PROVIDER=generic
-VETTA_UPDATE_URL=https://releases.openvetta.com/desktop/test
+VETTA_UPDATE_URL=https://updates.example.com/desktop/test
 ```
 
 ---
 
 ## Variable reference
-
-### Marketplace sources
-
-| Variable | Description |
-| --- | --- |
-| `VETTA_OPEN_MARKETPLACE_REPOSITORY` | Optional built-in GitHub source; empty means no registration, with no default repository address |
-| `VETTA_OPEN_MARKETPLACE_REF` | Branch or tag, defaults to `main` |
-| `VETTA_OPEN_MARKETPLACE_ARCHIVE_URL` | Explicit archive URL; derived from repository and ref when omitted |
 
 ### Build-time trimming
 
@@ -111,10 +94,10 @@ VETTA_UPDATE_URL=https://releases.openvetta.com/desktop/test
 
 | Variable | Description |
 | --- | --- |
-| `VETTA_UPDATE_PROVIDER` | `github` for official releases, `generic` for your own feed |
+| `VETTA_UPDATE_PROVIDER` | `generic`（自托管 HTTPS 更新源） |
 | `VETTA_UPDATE_URL` | For `generic`: R2, self-hosted object storage, or any static HTTP/CDN root |
-| `VETTA_UPDATE_GITHUB_OWNER` · `VETTA_UPDATE_GITHUB_REPO` | For `github` |
 | `VETTA_R2_BUCKET` · `VETTA_R2_PREFIX` | R2 upload target, used only by `publish:updates:r2` |
+| `VETTA_HOMEPAGE_URL` · `VETTA_MAINTAINER_EMAIL` | Required distributor-owned homepage and contact email for Linux packages |
 
 The update source is build configuration and is independent of the operating system; switching providers requires no client code changes. Platform details: [macOS](./macos-auto-update.md), [Windows](./windows-auto-update.md).
 
@@ -149,24 +132,25 @@ The update source is build configuration and is independent of the operating sys
 
 1. **Actions → desktop-release → Run workflow form** (`workflow_dispatch` only; `default` / empty means no override)
 2. **Environment / repository Variables** (when the job sets `environment: desktop-production`, Environment values overlay same-named repository variables)
-3. Built-in defaults: `VETTA_RELEASE_TARGET=github` publishes to GitHub Releases
+3. Tag, stable, and test releases require `VETTA_R2_BUCKET` and an HTTPS `VETTA_UPDATE_URL`; the update address is never inferred from source-control coordinates.
 
-The `VETTA_OPEN_MARKETPLACE_REPOSITORY` Variable declares the built-in GitHub source, optionally overridden by the
-`marketplace_repository` input on manual runs. If neither is configured, no GitHub source is bundled.
-To include the official source in a distribution, set the Variable to
-`https://github.com/openvetta/vetta-official-marketplace`; no code changes are needed.
-
-**A fork with no Variables set produces a shippable build.** Official releases put these on Settings → Environments → `desktop-production` → Environment variables (credentials stay in Environment secrets):
+**Publishing requires your own R2 bucket and HTTPS update URL.** Configure Settings → Environments → `desktop-production` → Environment variables; credentials stay in Environment secrets:
 
 ```
-VETTA_RELEASE_TARGET = github
-VETTA_UPDATE_PROVIDER = github
+VETTA_UPDATE_PROVIDER = generic
+VETTA_UPDATE_URL = https://updates.example.com/desktop/stable
+VETTA_R2_BUCKET = your-release-bucket
+VETTA_R2_PREFIX = desktop/stable
+VETTA_HOMEPAGE_URL = https://helaxis.example
+VETTA_MAINTAINER_EMAIL = release@helaxis.example
 ```
 
-Optional: `VETTA_UPDATE_URL_TEST` / `VETTA_R2_PREFIX_TEST` (and `_STABLE`). Choosing channel `test` on a manual run prefers those; otherwise a trailing `stable` / `test` / `beta` / `prod` / `production` segment is rewritten.
+Set the homepage and contact email as `desktop-production` Environment variables; Linux packages display these helAxis publisher details. Configure them in `desktop-test` too, because test builds use that Environment.
 
-The form can override the tenant, speech input, publish target, and channel. **Do not type R2 keys, certificates, or DSNs into the form** — those stay in Secrets.
+Use a separate `desktop-test` environment, bucket prefix, `VETTA_UPDATE_URL_TEST`, and the same publisher metadata for test builds.
+
+The form can override the tenant, speech input, update URL, and channel. **Do not enter R2 keys, certificates, or DSNs into the form** — inject those through Secrets.
 
 The release matrix waits for a dedicated quality job first: the root `bun run check`, quality-script tests, and Desktop packaging contract tests must pass before any platform build starts. Each platform then verifies updater metadata, hashes, blockmaps, and installable contents.
 
-`workflow_dispatch` only builds and keeps an Actions artifact, and prints the resolved config on the job summary; it does not verify a live update feed. Only a release tag matching the `package.json` version publishes to R2 / GitHub Releases. After publishing, the workflow checks `latest.yml`, `latest-mac.yml`, `latest-linux.yml`, and every referenced artifact through the public URL. The form is visible only after this workflow exists on the repository default branch.
+Only private repositories and users granted repository access can download the 30-day Actions artifacts created for build-only runs. Matching tags and `stable` / `test` dispatches publish installers and Android APKs to the configured R2 bucket; update metadata is staged until all desktop platform builds pass, then promoted to the configured HTTPS feed. GitHub Releases are not used for installer downloads or auto-update metadata. The workflow definition must exist on the repository's default branch before its dispatch form appears.

@@ -1,6 +1,6 @@
 {
 	"settings": {
-		"pageTitle": "Vetta Vivi",
+		"pageTitle": "helAxis Vivi",
 		"showPet": "显示桌宠",
 		"showPetDesc": "关闭后隐藏桌宠窗口，并在下次启动时保持隐藏。",
 		"alwaysOnTop": "保持在最前",
@@ -60,7 +60,6 @@
 				}
 			}
 		},
-
 		"decoration": {
 			"sectionDescription": "当前仅展示可用的装饰素材，后续可接入实际装饰逻辑。",
 			"materialMissing": "素材缺失",

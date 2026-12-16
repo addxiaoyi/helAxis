@@ -64,13 +64,8 @@ export interface DocsMessages {
 	nextSteps: string;
 	continueKicker: string;
 	viewMarkdown: string;
-	downloadApp: string;
-	website: string;
 	homeProofAria: string;
 	optional: string;
-	websiteDescription: string;
-	downloadDescription: string;
-	githubDescription: string;
 	markdownDescription: string;
 }
 
@@ -92,13 +87,8 @@ export const messages = {
 		nextSteps: "下一页",
 		continueKicker: "NEXT / 下一页",
 		viewMarkdown: "查看 Markdown",
-		downloadApp: "下载客户端",
-		website: "官网",
-		homeProofAria: "Vetta 核心特征",
+		homeProofAria: "helAxis 核心特征",
 		optional: "可选入口",
-		websiteDescription: "产品介绍与下载",
-		downloadDescription: "Windows / macOS / Linux 安装包",
-		githubDescription: "开源仓库",
 		markdownDescription: "任意文档页可追加 `.md` 获取纯 Markdown，例如 `/product/models.md`",
 	},
 	en: {
@@ -117,13 +107,8 @@ export const messages = {
 		nextSteps: "Next steps",
 		continueKicker: "NEXT / CONTINUE",
 		viewMarkdown: "View Markdown",
-		downloadApp: "Download app",
-		website: "Website",
-		homeProofAria: "Vetta core benefits",
+		homeProofAria: "helAxis core benefits",
 		optional: "Optional",
-		websiteDescription: "Product information and downloads",
-		downloadDescription: "Windows / macOS / Linux installers",
-		githubDescription: "Open-source repository",
 		markdownDescription: "Append `.md` to any docs page to get Markdown, for example `/product/models.md`",
 	},
 } satisfies Record<DocsLanguage, DocsMessages>;
@@ -152,8 +137,6 @@ const fumadocsTranslations = docsI18n
 			"Copy Markdown(page actions)": "复制 Markdown",
 			"View as Markdown(page actions)": "查看 Markdown",
 			"Open(page actions)": "打开",
-			"Open in ChatGPT(page actions)": "在 ChatGPT 中打开",
-			"Open in Claude(page actions)": "在 Claude 中打开",
 			"No Headings(table of contents)": "本页没有标题",
 			"Hide Sidebar(sidebar)": "隐藏侧栏",
 			"Show Sidebar(sidebar)": "显示侧栏",
@@ -179,8 +162,6 @@ const fumadocsTranslations = docsI18n
 			"Copy Markdown(page actions)": "Copy Markdown",
 			"View as Markdown(page actions)": "View as Markdown",
 			"Open(page actions)": "Open",
-			"Open in ChatGPT(page actions)": "Open in ChatGPT",
-			"Open in Claude(page actions)": "Open in Claude",
 			"No Headings(table of contents)": "No headings",
 			"Hide Sidebar(sidebar)": "Hide sidebar",
 			"Show Sidebar(sidebar)": "Show sidebar",

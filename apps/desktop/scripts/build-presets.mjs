@@ -4,7 +4,7 @@ import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, readdir, readlink, rename, rm, writeFile } from "node:fs/promises";
-import { dirname, join, relative } from "node:path";
+import { join, relative } from "node:path";
 import { loadBuildEnv } from "./load-build-env.mjs";
 import {
 	devSystemPluginsDir,
@@ -20,7 +20,7 @@ loadBuildEnv();
 const desktopAppDir = join(import.meta.dirname, "..");
 const monorepoRoot = join(desktopAppDir, "..", "..");
 const monorepoPackagesDir = join(monorepoRoot, "packages");
-const pluginsDir = dirname(presetsDir);
+const pluginToolingDir = monorepoPackagesDir;
 const cachePath = join(desktopAppDir, ".desktop-dev", "preset-build-cache.json");
 const ignoredDirectoryNames = new Set(["dist", "node_modules", "release"]);
 
@@ -177,7 +177,7 @@ const cache = await readCache();
 const installHash = await hashFiles([join(monorepoRoot, "package.json"), join(monorepoRoot, "bun.lock")]);
 const workspaceNodeModulesDirs = [
 	join(monorepoRoot, "node_modules"),
-	...["plugin-sdk", "plugin-vite", "plugin-cli"].map((name) => join(pluginsDir, name, "node_modules")),
+	...["plugin-sdk", "plugin-vite", "plugin-cli"].map((name) => join(pluginToolingDir, name, "node_modules")),
 	...entries.map((name) => join(presetsDir, name, "node_modules")),
 ];
 if (cache.installHash === installHash && workspaceNodeModulesDirs.every((dir) => existsSync(dir))) {
@@ -192,14 +192,14 @@ if (process.env.VETTA_SKIP_PLUGIN_TOOLING_BUILD === "1") {
 	console.log("[build-presets] 插件工具包已由 workspace 前置构建完成，跳过");
 } else {
 	for (const name of ["plugin-sdk", "plugin-vite", "plugin-cli"]) {
-		await run("bun", ["run", "build"], join(pluginsDir, name), `构建插件工具包 ${name}`);
+		await run("bun", ["run", "build"], join(pluginToolingDir, name), `构建插件工具包 ${name}`);
 	}
 }
 
 const toolingHash = createHash("sha256");
 for (const name of ["plugin-sdk", "plugin-vite", "plugin-cli"]) {
 	toolingHash.update(name);
-	await hashDirectory(toolingHash, join(pluginsDir, name, "dist"));
+	await hashDirectory(toolingHash, join(pluginToolingDir, name, "dist"));
 }
 const sharedBuildHash = toolingHash.digest("hex");
 const siblingWorkspacePackages = await discoverSiblingWorkspacePackages();

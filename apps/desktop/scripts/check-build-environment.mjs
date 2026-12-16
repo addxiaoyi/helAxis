@@ -5,9 +5,7 @@ try {
 	const mode = loadBuildEnv();
 	const config = validateDesktopBuildEnvironment({ env: process.env, mode });
 	const update =
-		config.updateConfig.provider === "generic"
-			? config.updateConfig.url
-			: `${config.updateConfig.owner}/${config.updateConfig.repo}`;
+		config.updateConfig?.url ?? "(updates disabled)";
 	console.log("[desktop-build-env] build configuration is valid");
 	console.log(`[desktop-build-env] mode=${config.mode}, targets=${config.platformTags.join(",")}`);
 	console.log(

@@ -172,7 +172,7 @@ export class CodingAgentSessionExecutionRuntime {
 
 	/**
 	 * 组合层的只读工具（ls/glob/grep/find/tree）不归本运行时注册，但沙箱模式下必须与 read
-	 * 同一守卫，否则可绕过拒绝列表（openvetta/open-vetta#112）。平台没有 sandbox 后端时
+	 * 同一守卫，否则可绕过拒绝列表。平台没有 sandbox 后端时
 	 * read 本身也不可用，这里同样拒绝。
 	 */
 	async executeReadOnlyTool<TInput extends object>(

@@ -17,7 +17,7 @@ afterEach(async () => {
 
 const PRODUCT = {
 	spaces: [{ id: "product", name: "Product", icon: { kind: "solar", value: "code" } }],
-	projects: { "/work/openvetta": "product" },
+	projects: { "/work/helvetta": "product" },
 	conversations: {},
 };
 

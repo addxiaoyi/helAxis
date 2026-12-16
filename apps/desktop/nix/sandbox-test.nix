@@ -6,7 +6,7 @@
   nodejs,
   runCommand,
   testers,
-  vetta,
+  helAxis,
   writeShellScriptBin,
   writeText,
   zip,
@@ -75,7 +75,7 @@ testers.runNixOSTest {
     environment.systemPackages = [
       gitMinimal
       glib.bin
-      vetta
+      helAxis
       zip
     ];
   };
@@ -87,14 +87,14 @@ testers.runNixOSTest {
         return "su - alice -c " + shlex.quote(command)
 
     def sandbox(command, *write_roots, path=""):
-        args = shlex.join(["vetta", "${runner}", command, path, *write_roots])
+        args = shlex.join(["helaxis", "${runner}", command, path, *write_roots])
         return as_user(f"cd workspace && ELECTRON_RUN_AS_NODE=1 {args}")
 
     machine.wait_for_unit("multi-user.target")
-    desktop_entry = "desktop-profile/share/applications/vetta.desktop"
+    desktop_entry = "desktop-profile/share/applications/helaxis.desktop"
     machine.succeed(as_user(
-        "nix profile add --offline --profile desktop-profile ${vetta} "
-        "&& test -x desktop-profile/bin/vetta "
+        "nix profile add --offline --profile desktop-profile ${helAxis} "
+        "&& test -x desktop-profile/bin/helaxis "
         f"&& grep -Fx 'StartupWMClass=vetta' {desktop_entry} "
         f"&& grep -Fx 'Icon=Vetta' {desktop_entry} "
         "&& test -r desktop-profile/share/icons/hicolor/256x256/apps/Vetta.png"
@@ -102,8 +102,8 @@ testers.runNixOSTest {
     machine.succeed(as_user(
         "touch package.json && zip -q plugin.vettapkg package.json "
         "&& gio info -a standard::content-type plugin.vettapkg | grep -F 'application/vnd.vetta.plugin+zip' "
-        "&& gio mime application/vnd.vetta.plugin+zip | grep -F 'vetta.desktop' "
-        "&& gio mime x-scheme-handler/vetta | grep -F 'vetta.desktop'"
+        "&& gio mime application/vnd.vetta.plugin+zip | grep -F 'helaxis.desktop' "
+        "&& gio mime x-scheme-handler/vetta | grep -F 'helaxis.desktop'"
     ))
     machine.succeed(as_user(
         "mkdir workspace sibling && echo original > sibling/marker "
@@ -119,10 +119,10 @@ testers.runNixOSTest {
         "&& ln -s ${linkedTool}/bin/check-tool-data 'tool links/check-tool-data'"
     ))
     machine.succeed(sandbox(
-        "check-tool-data && test -r ${vetta}/share/applications/vetta.desktop "
-        "&& test ! -e ${vetta}/bin/vetta && test ! -w /nix/store "
+        "check-tool-data && test -r ${helAxis}/share/applications/helaxis.desktop "
+        "&& test ! -e ${helAxis}/bin/helaxis && test ! -w /nix/store "
         "&& test ! -e /etc/profiles/per-user/alice/bin/hello",
-        "${vetta}/share/applications",
+        "${helAxis}/share/applications",
         path="/home/alice/tool links:/usr/bin",
     ))
     machine.succeed(sandbox(

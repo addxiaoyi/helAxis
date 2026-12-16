@@ -48,7 +48,7 @@ function fetchByAdapter(
 		case "gemini":
 			return fetchGeminiModels(def.baseUrl, apiKey, fetchImpl, signal);
 		default:
-			return fetchOpenAICompatibleModels(def.baseUrl, apiKey, fetchImpl, signal);
+			return fetchOpenAICompatibleModels(def, apiKey, fetchImpl, signal);
 	}
 }
 
@@ -182,7 +182,7 @@ export function parseOpenAICompatibleModel(raw: OpenAICompatibleModel | string):
 	const vision = raw.supports_image_in ?? (rich?.vision ? true : undefined);
 	return {
 		id: raw.id,
-		...(raw.display_name ? { name: raw.display_name } : {}),
+		...(rich?.name ? { name: rich.name } : {}),
 		...(reasoning === undefined ? {} : { reasoning }),
 		...(rich?.reasoningLevels?.length ? { reasoningLevels: rich.reasoningLevels } : {}),
 		...(vision === undefined ? {} : { input: vision ? ["text", "image"] : ["text"] }),
@@ -192,15 +192,16 @@ export function parseOpenAICompatibleModel(raw: OpenAICompatibleModel | string):
 }
 
 async function fetchOpenAICompatibleModels(
-	baseUrl: string,
+	provider: PresetProviderDef,
 	apiKey: string,
 	fetchImpl: FetchImpl,
 	signal?: AbortSignal,
 ): Promise<ModelDefinition[]> {
-	const url = `${trimSlash(baseUrl)}/models`;
+	const url = `${trimSlash(provider.baseUrl)}/models`;
 	const response = await fetchImpl(url, {
 		method: "GET",
 		signal,
+		...(provider.id === "magpie" ? { redirect: "error" } : {}),
 		headers: { Accept: "application/json", Authorization: `Bearer ${apiKey}` },
 	});
 	const body = (await readJson(response, url, AUTH_STATUSES)) as { data?: unknown; models?: unknown };

@@ -8,18 +8,32 @@ import type { McpServerConfigData } from "./mcp.js";
  */
 export type AbilityLedgerType = "skill" | "plugin" | "mcp";
 
-export interface GitHubMarketplaceOrigin {
-	kind: "github-marketplace";
+export interface RetiredMarketplaceOrigin {
+	kind: "retired-marketplace";
 	/** 客户端配置的 Marketplace Source id；旧台账可能没有。 */
 	sourceId?: string;
 	marketplace: string;
 	marketplaceVersion: string;
+}
+
+export interface GitHubMarketplaceOrigin {
+	kind: "github-marketplace";
+	sourceId?: string;
+	marketplace: string;
+	marketplaceVersion: string;
 	repository: string;
-	/** Marketplace source Git ref (branch, tag, or commit); older ledger entries may omit it. */
 	ref?: string;
 }
 
-export type AbilityInstallOrigin = { kind: "server" } | GitHubMarketplaceOrigin;
+export interface BundledMarketplaceOrigin {
+	kind: "bundled-marketplace";
+	sourceId: string;
+	marketplace: string;
+	marketplaceVersion: string;
+}
+
+export type MarketplaceOrigin = RetiredMarketplaceOrigin | BundledMarketplaceOrigin | GitHubMarketplaceOrigin;
+export type AbilityInstallOrigin = { kind: "server" } | MarketplaceOrigin;
 
 export interface AbilityLedgerEntry {
 	/** 已安装到本地的版本；与市场版本比对即得「是否可更新」。 */
@@ -200,8 +214,8 @@ export interface OpenMarketplaceAbility {
 	tags: string[];
 	config: OpenMarketplaceAbilityConfig;
 	detail: OpenMarketplaceDetail;
-	origin: GitHubMarketplaceOrigin;
-	/** GitHub Release 各版本累计下载次数，含更新与重装；仅官方源的插件提供。 */
+	origin: MarketplaceOrigin;
+	/** 历史来源累计下载次数；仅旧缓存数据携带。 */
 	downloadCount?: number;
 }
 
@@ -209,7 +223,6 @@ export interface OpenMarketplaceSnapshot {
 	sourceId: string;
 	abilities: OpenMarketplaceAbility[];
 	marketplaceVersion: string | null;
-	repository: string;
 	syncedAt: string | null;
 	stale: boolean;
 	/** 刷新失败但仍返回上次可用快照时携带。 */
@@ -221,35 +234,16 @@ export interface OpenMarketplaceSnapshot {
 export interface MarketplaceSource {
 	id: string;
 	name: string;
-	type: "github";
-	repository: string;
-	archiveUrl: string;
-	ref: string;
+	type: "retired" | "bundled" | "github";
+	repository?: string;
+	archiveUrl?: string;
+	ref?: string;
 	enabled: boolean;
 	builtin: boolean;
 	autoUpdate: boolean;
 	priority: number;
 	createdAt: string;
 	updatedAt: string;
-	/** Derived by the main process; the credential value is never exposed. */
-	credentialConfigured?: boolean;
-}
-
-export interface AddMarketplaceSourceInput {
-	repository: string;
-	name?: string;
-	ref?: string;
-	/** Optional GitHub fine-grained token; never returned or persisted in source metadata. */
-	credential?: string;
-}
-
-export interface UpdateMarketplaceSourceInput {
-	name?: string;
-	ref?: string;
-	enabled?: boolean;
-	autoUpdate?: boolean;
-	/** Replace the source credential; an empty value leaves the existing credential unchanged. */
-	credential?: string;
 }
 
 export interface OpenMarketplaceSourceSnapshot extends OpenMarketplaceSnapshot {
@@ -290,20 +284,14 @@ export interface DesktopAbilitiesApi {
 	 * （整份 mcp.json 覆写），故单独开这条通道；server 不在 mcp.json 时不落账。
 	 */
 	recordMcpInstall(runtimeName: string, version: string, metadata?: AbilityInstallMetadata): Promise<void>;
-	/** 读取 GitHub 开源能力市场；无缓存或缓存过期时会尝试同步。 */
+	/** Reads the bundled offline ability catalog. */
 	listOpenMarketplace(): Promise<OpenMarketplaceSnapshot>;
-	/** 强制从 GitHub 刷新，失败时返回最后一次可用快照。 */
+	/** Refreshes the bundled offline ability catalog. */
 	refreshOpenMarketplace(): Promise<OpenMarketplaceSnapshot>;
-	/** 聚合所有已启用来源；搜索、筛选与分页均由客户端本地完成。 */
+	/** Reads the bundled offline ability catalog. */
 	listOpenMarketplaces(): Promise<OpenMarketplaceCatalog>;
-	/** 强制刷新所有已启用来源，单个来源失败不会中止其它来源。 */
+	/** Refreshes the bundled offline ability catalog. */
 	refreshOpenMarketplaces(): Promise<OpenMarketplaceCatalog>;
-	listMarketplaceSources(): Promise<MarketplaceSource[]>;
-	addMarketplaceSource(input: AddMarketplaceSourceInput): Promise<MarketplaceSource>;
-	updateMarketplaceSource(id: string, input: UpdateMarketplaceSourceInput): Promise<MarketplaceSource>;
-	clearMarketplaceSourceCredential(id: string): Promise<void>;
-	removeMarketplaceSource(id: string): Promise<void>;
-	refreshMarketplaceSource(id: string): Promise<OpenMarketplaceSourceSnapshot>;
 	/** 后台同步激活新快照时触发；调用方重新读取本地目录即可。 */
 	onOpenMarketplacesUpdated(handler: () => void): () => void;
 	/** 从当前已校验快照安装 skill / plugin；bundle 由客户端逐成员安装。 */

@@ -23,7 +23,7 @@
 	},
 	"group": {
 		"connectors": "Connections",
-		"vettaBuiltin": "Built into Vetta",
+		"vettaBuiltin": "Built into helAxis",
 		"uncategorized": "Uncategorized"
 	},
 	"search": {
@@ -110,15 +110,15 @@
 		"filteredHint": "Nothing matches the current filters. Try clearing them"
 	},
 	"error": {
-		"sourcesFailed": "GitHub sources failed to sync (cached content remains available): {{names}}",
-		"sourcesOutdated": "These sources need a newer Vetta before they can load: {{names}}",
-		"serverFailed": "Cloud marketplace failed to load; other sources remain available",
+		"sourcesFailed": "Bundled marketplace content could not be loaded; cached content remains available",
+		"sourcesOutdated": "The bundled catalog needs a newer helAxis version before it can load",
+		"serverFailed": "Marketplace services are not configured",
 		"loadFailed": "Failed to load abilities",
 		"downloadFailed": "Download failed: {{status}}",
 		"installSourceConflict": "The same ability identifier is installed from another source and will not be overwritten. Check the source on the details page.",
 		"membersUnavailable": "These members are unavailable and were not installed: {{names}}",
 		"partial": "Some abilities could not be loaded: {{error}}",
-		"openMarketplaceSyncFailed": "Open abilities could not be synced; the last usable snapshot was kept"
+		"openMarketplaceSyncFailed": "The bundled ability catalog could not be loaded; the last usable snapshot was kept"
 	},
 	"message": {
 		"installed": "Installed {{name}}",
@@ -137,7 +137,8 @@
 			"title": "Source",
 			"builtin": "Built into the app",
 			"local": "Added locally",
-			"server": "Vetta ability server",
+			"server": "helAxis ability server",
+			"retired": "Retired source",
 			"sameNameTitle": "{{count}} other abilities have the same name",
 			"installConflict": "Another source already occupies this install location. It will not be overwritten automatically; remove the installed item first or wait for an explicit replace flow."
 		},
@@ -297,7 +298,7 @@
 			"back": "Back to ability details",
 			"description": "See which host capabilities this plugin declares. Turning one off blocks the matching host API calls; it does not isolate plugin code in a security sandbox.",
 			"toggleLabel": "Toggle the {{permission}} permission",
-			"hostVerified": "Vetta host API guardrail",
+			"hostVerified": "helAxis host API guardrail",
 			"preview": {
 				"global": "Plugin content can appear in shared app areas that persist across pages",
 				"filePreview": "The plugin can render a specialized content viewer in the file preview area",
@@ -322,7 +323,7 @@
 			},
 			"readOnly": {
 				"install": "This plugin is not installed. These are the permissions it requests; you will confirm the actual grants during installation.",
-				"system": "This is a built-in system plugin. Vetta manages and grants its permissions automatically, so they cannot be disabled individually."
+				"system": "This is a built-in system plugin. helAxis manages and grants its permissions automatically, so they cannot be disabled individually."
 			},
 			"summary": {
 				"requested": "Requested",
@@ -344,7 +345,7 @@
 				"data": "Limited to the data types exposed by the host API. The exact paths or records depend on the plugin call.",
 				"agent": "Applies to host-exposed Agent sessions, prompts, tools, or runtime state.",
 				"execution": "The host performs the operation, while the plugin chooses the command, page, or action to request.",
-				"external": "Can leave Vetta to open a target or make a request. The plugin supplies the destination at call time.",
+				"external": "Can leave helAxis to open a target or make a request. The plugin supplies the destination at call time.",
 				"intelligence": "Uses your configured model or media services, may send plugin-composed input, and may consume service usage."
 			},
 			"disabled": {
@@ -359,7 +360,7 @@
 		"group": {
 			"interface": {
 				"title": "Interface and interaction",
-				"description": "Where the plugin can appear inside Vetta"
+				"description": "Where the plugin can appear inside helAxis"
 			},
 			"projectData": {
 				"title": "Project and app data",
@@ -407,7 +408,7 @@
 			"terminalRun": "Lets the plugin open a terminal in the session's bottom panel and type commands for you. Commands run as you inside the project folder, and everything they do is shown in the terminal.",
 			"captureOffscreen": "Loads content in a hidden page environment and captures an image of it.",
 			"browserRead": "Creates host-managed browser sessions, visits manifest-approved sites, and reads text, structure, and screenshots from signed-in pages.",
-			"browserOpen": "Opens an approved webpage in Vetta's built-in browser without reading or interacting with the page.",
+			"browserOpen": "Opens an approved webpage in helAxis's built-in browser without reading or interacting with the page.",
 			"browserInteract": "Clicks, types, selects, and submits on approved sites and may perform real actions as your account.",
 			"browserProfilePersist": "Keeps an isolated browser profile and its sign-in state for later sessions owned by this plugin.",
 			"browserAttach": "Connects to an already open browser and may access its tabs and sign-in state.",
@@ -437,7 +438,7 @@
 			"storageRead": "Reads persistent data private to this plugin and not directly available to other plugins.",
 			"storageWrite": "Writes persistent data private to this plugin for state or configuration.",
 			"mediaGenerate": "Calls configured image, audio, or other media-generation services.",
-			"mediaProviderRegister": "Registers a media-generation service provided by the plugin with Vetta.",
+			"mediaProviderRegister": "Registers a media-generation service provided by the plugin with helAxis.",
 			"ocrRecognize": "Uses a configured text-recognition service for images explicitly submitted by the plugin.",
 			"ocrProviderRegister": "Registers a text-recognition service provided by the plugin; remote services may upload images.",
 			"secretsRead": "Reads secrets this plugin stored itself, such as API keys.",
@@ -528,21 +529,22 @@
 	"sources": {
 		"trigger": "Sources",
 		"dialog": {
-			"title": "Marketplace sources",
-			"description": "Manage GitHub marketplace sources. Enabled sources are aggregated in the marketplace; the built-in official source cannot be disabled or removed."
+			"title": "Marketplace",
+			"description": "Browse the offline marketplace bundled with helAxis. Its catalog is installed with the app and cannot be disabled or removed."
 		},
-		"empty": "No sources configured yet",
+		"empty": "The bundled catalog is ready",
 		"builtinBadge": "Built-in",
-		"lockedHint": "The built-in official source is always enabled and cannot be removed",
-		"credentialConfigured": "GitHub access credential configured",
+		"localBadge": "Included for offline use",
+		"retiredBadge": "Retired source",
+		"lockedHint": "The bundled catalog cannot be removed",
 		"status": {
 			"disabled": "Disabled",
 			"pending": "Not synced yet",
-			"authRequired": "A GitHub credential is required or has expired",
-			"forbidden": "The GitHub credential cannot read this repository",
-			"notFound": "The repository, branch, or marketplace manifest was not found",
-			"rateLimited": "GitHub rate limit reached; try again later",
-			"appOutdated": "This Vetta version is too old; upgrade to {{version}} or newer",
+			"authRequired": "Authorization is required or has expired",
+			"forbidden": "The service denied access",
+			"notFound": "The catalog entry was not found",
+			"rateLimited": "The request limit was reached; try again later",
+			"appOutdated": "This helAxis version is too old; upgrade to {{version}} or newer",
 			"ready": "Synced · {{version}}",
 			"failed": "Sync failed; retry available",
 			"cached": "Sync failed; showing cached content"
@@ -550,22 +552,20 @@
 		"actions": {
 			"refresh": "Refresh source {{name}}",
 			"autoUpdate": "Auto update",
-			"add": "Add source",
-			"edit": "Edit source",
-			"remove": "Remove source",
-			"clearCredential": "Clear GitHub access credential",
-			"configureCredential": "Configure GitHub access credential",
+			"add": "Add catalog",
+			"edit": "Edit catalog",
+			"remove": "Remove catalog",
 			"confirmRemove": "Confirm removal",
 			"toggle": "Enable source"
 		},
 		"form": {
 			"addTitle": "Add source",
 			"editTitle": "Edit source",
-			"repositoryLabel": "GitHub repository",
-			"repositoryPlaceholder": "owner/repo or https://github.com/owner/repo",
-			"credentialLabel": "GitHub access token (optional)",
-			"credentialPlaceholder": "Fine-grained token, Contents read-only",
-			"credentialHint": "The token stays in this device's secure storage and is never uploaded to Vetta.",
+			"repositoryLabel": "Catalog location",
+			"repositoryPlaceholder": "Catalog location",
+			"credentialLabel": "Service credential (optional)",
+			"credentialPlaceholder": "Credential",
+			"credentialHint": "Credentials are stored securely on this device.",
 			"nameLabel": "Name",
 			"namePlaceholder": "Defaults to the repository name",
 			"refLabel": "Branch",

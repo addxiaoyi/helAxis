@@ -141,7 +141,7 @@ export function createTray(): void {
 
 	tray = new Tray(trayIcon);
 	log.info("Created successfully");
-	tray.setToolTip("Vetta");
+	tray.setToolTip("helAxis");
 	tray.setContextMenu(buildTrayMenu());
 
 	if (isWindows) {

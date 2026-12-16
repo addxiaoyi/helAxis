@@ -177,13 +177,12 @@ export function useAbilityActions({
 	const installSkill = useCallback(
 		async (item: AbilityItem, setOperation?: (next: AbilityOperation) => void): Promise<InstallOutcome> => {
 			if (item.type !== "skill") return "skipped";
-			if (item.origin?.kind === "github-marketplace") {
+			if (item.origin?.kind === "bundled-marketplace") {
 				if (!item.installed) setOperation?.("checkingSource");
 				await window.vetta.abilities.installOpenAbility(item.type, item.slug, item.origin.sourceId);
 				setOperation?.("installing");
 				return "installed";
 			}
-			// 能力只能来自 GitHub 开放市场或本地目录；其它来源没有可安装的产物。
 			return "skipped";
 		},
 		[],
@@ -243,7 +242,7 @@ export function useAbilityActions({
 
 	const installPlugin = useCallback(
 		async (item: PluginAbility, setOperation?: (next: AbilityOperation) => void): Promise<InstallOutcome> => {
-			if (item.origin?.kind === "github-marketplace") {
+			if (item.origin?.kind === "bundled-marketplace") {
 				if (!item.installed) setOperation?.("checkingSource");
 				await window.vetta.abilities.installOpenAbility("plugin", item.slug, item.origin.sourceId);
 				setOperation?.("installing");
@@ -282,7 +281,7 @@ export function useAbilityActions({
 				runtimeName: item.serverName,
 			};
 			let preparedServer: McpServerConfigData | undefined;
-			if (item.origin?.kind === "github-marketplace") {
+			if (item.origin?.kind === "bundled-marketplace") {
 				const unsubscribe =
 					window.vetta.abilities.onMcpRuntimeProgress?.((progress: OpenMarketplaceMcpRuntimeProgress) => {
 						if (progress.sourceId !== item.origin?.sourceId || progress.slug !== item.slug) return;
@@ -345,7 +344,7 @@ export function useAbilityActions({
 				await window.vetta.plugins.uninstall(item.slug);
 			} else if (item.type === "mcp") {
 				await mcp.onDeleteServer(item.serverName);
-				if (item.origin?.kind === "github-marketplace") {
+				if (item.origin?.kind === "bundled-marketplace") {
 					await window.vetta.abilities.removeOpenMcpRuntime(item.slug, item.origin.sourceId);
 				}
 			} else if (item.type === "skill") {

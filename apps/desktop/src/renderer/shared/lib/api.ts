@@ -1,8 +1,8 @@
 /**
  * 能力市场与 MCP 的展示类型。
  *
- * vetta 服务端已下线（ADR-0156），这里不再有 HTTP 客户端；能力目录只来自
- * 本地安装状态与 GitHub 开放市场。类型保留是因为能力域页面仍以它们描述条目。
+ * vetta 服务端已下线（ADR-0156），这里不再有 HTTP 客户端；能力目录来自
+ * 本地安装状态与随应用提供的目录。类型保留是因为能力域页面仍以它们描述条目。
  */
 import type { McpServerConfigData } from "@preload/api";
 import type { SkillPresentation } from "@vetta-org/capability-sdk";

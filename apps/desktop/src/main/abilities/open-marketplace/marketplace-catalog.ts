@@ -33,7 +33,11 @@ function packageDirectory(root: string, path: string): string {
 }
 
 /** Resolve references once, then validate all packages before publishing or activating any of them. */
-export function loadMarketplaceCatalog(root: string, manifest: MarketplaceManifest): ResolvedMarketplaceCatalog {
+export function loadMarketplaceCatalog(
+	root: string,
+	manifest: MarketplaceManifest,
+	assetUrlResolver?: (absolutePath: string) => string,
+): ResolvedMarketplaceCatalog {
 	const abilities = structuredClone(manifest.abilities);
 	const bySlug = new Map(abilities.map((ability) => [ability.slug, ability]));
 	const listedSlugs = new Set(bySlug.keys());
@@ -65,7 +69,12 @@ export function loadMarketplaceCatalog(root: string, manifest: MarketplaceManife
 		} else if (ability.type !== "bundle") {
 			validateSkillPackage(sourceDir, ability);
 		}
-		const presentation = loadOpenMarketplacePresentation(sourceDir, ability, manifest.marketplaceVersion);
+		const presentation = loadOpenMarketplacePresentation(
+			sourceDir,
+			ability,
+			manifest.marketplaceVersion,
+			assetUrlResolver,
+		);
 		if (presentation) {
 			ability.icon = presentation.icon ?? ability.icon;
 			ability.detail = marketplaceDetailSchema.parse({

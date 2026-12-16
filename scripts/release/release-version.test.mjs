@@ -94,18 +94,18 @@ describe("start the next version", () => {
 		expect(notes).toMatch(/^# Vetta 0\.5\.70\n<!-- release-status: unreleased -->/);
 		expect(notes).toContain("## English");
 		expect(notes).toContain("## 中文");
-		expect(notes).toContain("compare/v0.5.69...v0.5.70");
+		expect(notes).toContain("Full Changelog**: 0.5.69...0.5.70");
 		expect(read(root, ".github/release-notes/v0.5.69.md")).toBe(released("0.5.69"));
 	});
 
 	it("updates the Full Changelog footer when the version changes", () => {
 		const root = repo(
 			"0.5.70",
-			`# Vetta 0.5.70\n<!-- release-status: unreleased -->\n\n## English\n\n### New\n\n- A thing.\n\n## 中文\n\n### 新增\n\n- 一件事。\n\n**Full Changelog**: https://github.com/openvetta/open-vetta/compare/v0.5.69...v0.5.70\n`,
+			`# Vetta 0.5.70\n<!-- release-status: unreleased -->\n\n## English\n\n### New\n\n- A thing.\n\n## 中文\n\n### 新增\n\n- 一件事。\n\n**Full Changelog**: 0.5.69...0.5.70\n`,
 		);
 		retarget({ root, version: "0.6.0", latestReleased: "0.5.69" });
 		const notes = read(root, ".github/release-notes/v0.6.0.md");
-		expect(notes).toContain("compare/v0.5.69...v0.6.0");
+		expect(notes).toContain("Full Changelog**: 0.5.69...0.6.0");
 		expect(notes).toContain("- 一件事。");
 	});
 
@@ -141,14 +141,14 @@ describe("retarget the version in development", () => {
 		expect(lockfileDesktopVersion(read(root, "bun.lock"))).toBe("0.6.0");
 	});
 
-	it("moves image addresses and the staged image folder along with the version", () => {
-		const image = "![介绍](https://github.com/openvetta/open-vetta/releases/download/v0.5.70/whats-new-zh.webp)";
+	it("moves offline image references and the bundled image folder along with the version", () => {
+		const image = "![介绍](whats-new-zh.webp)";
 		const root = repo("0.5.70", `${unreleased("0.5.70")}\n${image}\n`);
-		mkdirSync(join(root, ".github/release-notes/images/v0.5.70"), { recursive: true });
-		writeFileSync(join(root, ".github/release-notes/images/v0.5.70/whats-new-zh.webp"), "x");
+		mkdirSync(join(root, "apps/desktop/resources/release-notes/images/v0.5.70"), { recursive: true });
+		writeFileSync(join(root, "apps/desktop/resources/release-notes/images/v0.5.70/whats-new-zh.webp"), "x");
 		retarget({ root, version: "0.6.0", latestReleased: "0.5.69" });
-		expect(read(root, ".github/release-notes/v0.6.0.md")).toContain("/releases/download/v0.6.0/whats-new-zh.webp");
-		expect(existsSync(join(root, ".github/release-notes/images/v0.6.0/whats-new-zh.webp"))).toBe(true);
+		expect(read(root, ".github/release-notes/v0.6.0.md")).toContain("![介绍](whats-new-zh.webp)");
+		expect(existsSync(join(root, "apps/desktop/resources/release-notes/images/v0.6.0/whats-new-zh.webp"))).toBe(true);
 	});
 
 	it("refuses a released version or one not above the last release", () => {

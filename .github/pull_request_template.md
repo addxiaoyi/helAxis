@@ -1,5 +1,5 @@
 <!--
-  Target branch: `dev` (not `main`).
+  Target branch: `main`.
   Use Fixes / Closes / Resolves so the linked issue closes on merge.
   Delete the Fixes line only if this PR genuinely does not close an issue.
 -->

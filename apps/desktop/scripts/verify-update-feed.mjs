@@ -21,8 +21,8 @@ function requireReleaseVersion(version) {
 export function resolveUpdateFeedBase({ env = process.env, version } = {}) {
 	const releaseVersion = requireReleaseVersion(version);
 	const config = resolveUpdatePublishConfig(env);
-	if (config.provider === "generic") return `${config.url.replace(/\/+$/, "")}/`;
-	return `https://github.com/${config.owner}/${config.repo}/releases/download/v${releaseVersion}/`;
+	if (config.provider !== "generic") throw new Error("[verify-update-feed] generic update feed is required");
+	return `${config.url.replace(/\/+$/, "")}/`;
 }
 
 function delay(milliseconds) {

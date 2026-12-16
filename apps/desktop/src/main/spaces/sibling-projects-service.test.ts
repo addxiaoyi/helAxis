@@ -9,7 +9,7 @@ import {
 } from "./sibling-projects-service.js";
 import { SpaceStore } from "./space-store.js";
 
-const CODE = { path: "/work/openvetta", name: "openvetta" };
+const CODE = { path: "/work/helvetta", name: "helvetta" };
 const DOCS = { path: "/work/docs", name: "文档" };
 const DESIGN = { path: "/work/design", name: "design" };
 const SESSION_PATH = "/c/.vetta/sessions/s1.jsonl";
@@ -109,7 +109,7 @@ describe("SiblingProjectsService.decoratePrompt", () => {
 			display: false,
 			metadata: { projects: [CODE, DOCS] },
 		});
-		expect(recordText(record)).toContain("- openvetta: /work/openvetta");
+		expect(recordText(record)).toContain("- helvetta: /work/helvetta");
 		expect(request.text).toBe("hi");
 	});
 

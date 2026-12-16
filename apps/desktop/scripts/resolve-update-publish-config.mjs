@@ -1,7 +1,3 @@
-const SUPPORTED_PROVIDERS = new Set(["generic", "github"]);
-const DEFAULT_UPDATE_PROVIDER = "generic";
-const DEFAULT_UPDATE_URL = "https://releases.openvetta.com/desktop/stable";
-
 function requireValue(env, key, provider) {
 	const value = env[key]?.trim();
 	if (!value) {
@@ -19,24 +15,13 @@ function normalizeHttpUrl(rawUrl) {
 }
 
 export function resolveUpdatePublishConfig(env = process.env) {
-	const provider = (env.VETTA_UPDATE_PROVIDER?.trim() || DEFAULT_UPDATE_PROVIDER).toLowerCase();
-	if (!SUPPORTED_PROVIDERS.has(provider)) {
-		throw new Error(
-			`[update-publish] unsupported VETTA_UPDATE_PROVIDER=${provider}; expected generic or github`,
-		);
-	}
-	if (provider === "generic") {
-		return {
-			provider: "generic",
-			url: normalizeHttpUrl(env.VETTA_UPDATE_URL?.trim() || DEFAULT_UPDATE_URL),
-			useMultipleRangeRequest: true,
-		};
-	}
-
+	const configuredProvider = env.VETTA_UPDATE_PROVIDER?.trim().toLowerCase();
+	const provider = configuredProvider || (env.VETTA_UPDATE_URL?.trim() ? "generic" : undefined);
+	if (!provider) return undefined;
+	if (provider !== "generic") throw new Error(`[update-publish] unsupported VETTA_UPDATE_PROVIDER=${provider}; use generic`);
 	return {
-		provider: "github",
-		owner: requireValue(env, "VETTA_UPDATE_GITHUB_OWNER", provider),
-		repo: requireValue(env, "VETTA_UPDATE_GITHUB_REPO", provider),
-		releaseType: "release",
+		provider: "generic",
+		url: normalizeHttpUrl(requireValue(env, "VETTA_UPDATE_URL", provider)),
+		useMultipleRangeRequest: true,
 	};
 }

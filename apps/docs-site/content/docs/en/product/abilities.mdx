@@ -6,7 +6,7 @@ description: Install and manage skills, MCP connectors, plugins, and bundles fro
 **Abilities** in the sidebar (route `/abilities`) is the extension entry point. As its subtitle says, it gives your agent more to work with: **skills, MCP, plugins, and bundles**.
 
 <MediaFrame portrait>
-  <img src="/images/product/capabilities.webp" alt="Vetta Abilities page showing connectors, skills, and plugins" width="1024" height="1365" />
+  <img src="/images/product/capabilities.webp" alt="helAxis Abilities page showing connectors, skills, and plugins" width="1024" height="1365" />
   <figcaption>Use **Public** to find abilities and **Personal** to inspect installed items, configuration, permissions, and updates.</figcaption>
 </MediaFrame>
 
@@ -32,7 +32,7 @@ If you only need an external API, do not start with a desktop plugin. If you onl
 
 ## Public and Personal
 
-- **Public** browses what the enabled sources offer, grouped into sections such as **Connections** and **Built into Vetta**.
+- **Public** browses what the enabled sources offer, grouped into sections such as **Connections** and **Built into helAxis**.
 - **Personal** manages installed items: enable, disable, configure, update, and remove.
 
 Search by ability name, or use **Filter** to narrow by type or source (All / Marketplace / Built-in). Cards show the source, version, and state, such as **Setup required**, **Update available**, or **Disabled**.
@@ -77,22 +77,22 @@ Import files only from sources you trust.
 
 ## Marketplace sources
 
-The Public list aggregates every enabled source. Select **Sources** at the top right of the page to open **Marketplace sources**:
+The Public list includes the ability catalog bundled with the app and any additional sources you add. Select **Sources** at the top right of the page to open **Marketplace sources**:
 
 - **Add source**: enter a GitHub repository (`owner/repo` or the full URL), plus an optional name and branch (default `main`). The repository must contain `.vetta/marketplace.json`; **Add and sync** syncs it right away.
-- **Private repositories**: put a fine-grained token in **GitHub access token (optional)**; read-only Contents permission is enough. The token stays in this device's secure storage and is never uploaded to Vetta.
+- **Private repositories**: put a fine-grained token in **GitHub access token (optional)**; read-only Contents permission is enough. The token stays in this device's secure storage and is never uploaded to helAxis.
 - Each source can be refreshed, edited, disabled, or removed on its own, and has its own **Auto update** switch.
 
-Each source row shows its sync state, for example a missing or expired GitHub credential, a credential that cannot read the repository, a missing repository or branch, a GitHub rate limit, or a Vetta version too old to load it. When a sync fails but a cached copy exists, the last synced content stays visible.
+Each source row shows its sync state, for example a missing or expired GitHub credential, a credential that cannot read the repository, a missing repository or branch, a GitHub rate limit, or a helAxis version too old to load it. When a sync fails but a cached copy exists, the last synced content stays visible.
 
-The Vetta official source (`openvetta/vetta-official-marketplace`) ships with the app as a built-in source: it is always enabled and cannot be disabled or removed. Sources you add yourself can be disabled or removed at any time.
+helAxis ships with a local ability catalog; browsing and installing its entries does not require an external marketplace. You can optionally add GitHub repositories, then manage their sync, availability, and removal yourself.
 
 ## Management and troubleshooting
 
 - **Disable** keeps the installation but stops using it.
 - **Remove** uninstalls the local content.
 - **Update / reload** is for new versions and development debugging.
-- If another source already owns the same ability ID, Vetta does not overwrite it automatically; confirm the source in the details view.
+- If another source already owns the same ability ID, helAxis does not overwrite it automatically; confirm the source in the details view.
 - MCP is written to `~/.vetta/agent/mcp.json`; skills and plugins are stored under `~/.vetta/skills` and `~/.vetta/plugins`. The installation index is `~/.vetta/abilities.json`.
 
 For plugin development, read [Plugin development](/plugins/overview/). To connect a tool service only, read [MCP connectors](/product/mcp/).

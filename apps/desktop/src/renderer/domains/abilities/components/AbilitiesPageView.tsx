@@ -1,7 +1,7 @@
 import { SegmentedControl } from "@vetta-org/theme-ui/shared";
 import { Button, cn, INPUT_FILL_CLASS, Input } from "@vetta-org/ui";
 import { motion } from "motion/react";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { CapabilitiesTour } from "@shared/tour";
 import { resolveCategoryLabel } from "../lib/ability-presentation";
@@ -19,7 +19,6 @@ import { AbilityCard } from "./AbilityCard";
 import { AbilityFilterPopover, countActiveAbilityFilters } from "./AbilityFilterPopover";
 import { AbilityMcpDialogs } from "./AbilityMcpDialogs";
 import { AddAbilityMenu } from "./AddAbilityMenu";
-import { MarketplaceSourcesDialog } from "./MarketplaceSourcesDialog";
 
 const easeOut = [0.22, 1, 0.36, 1] as const;
 
@@ -43,7 +42,6 @@ export function AbilitiesPageView({
 	);
 	const skillFileInputRef = useRef<HTMLInputElement>(null);
 	const pluginFileInputRef = useRef<HTMLInputElement>(null);
-	const [sourcesDialogOpen, setSourcesDialogOpen] = useState(false);
 	const isPublic = model.scope === "discover" || (model.scope as string) === "public";
 	const filtered = countActiveAbilityFilters(model.filter) > 0;
 
@@ -85,10 +83,6 @@ export function AbilitiesPageView({
 						</h1>
 					</div>
 					<div className="flex min-h-8 shrink-0 items-center gap-2">
-						<Button variant="ghost" size="sm" onClick={() => setSourcesDialogOpen(true)}>
-							<span className="icon-[mdi--github] h-3.5 w-3.5" />
-							{t("sources.trigger")}
-						</Button>
 						<Button
 							variant="ghost"
 							size="icon-sm"
@@ -241,22 +235,6 @@ export function AbilitiesPageView({
 			</div>
 
 			<AbilityMcpDialogs mcp={model.mcp} />
-			{sourcesDialogOpen && (
-				<MarketplaceSourcesDialog
-					sources={model.marketplaceSources}
-					catalog={model.marketplaceCatalog}
-					refreshing={model.refreshing}
-					onRefresh={model.refreshMarketplaceSource}
-					onAdd={async (input) => {
-						await model.addMarketplaceSource(input);
-						model.setScope("discover");
-					}}
-					onUpdate={model.updateMarketplaceSource}
-					onRemove={model.removeMarketplaceSource}
-					onClearCredential={model.clearMarketplaceSourceCredential}
-					onClose={() => setSourcesDialogOpen(false)}
-				/>
-			)}
 			<CapabilitiesTour />
 		</div>
 	);

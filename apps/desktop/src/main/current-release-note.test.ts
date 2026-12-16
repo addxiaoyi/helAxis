@@ -22,7 +22,7 @@ const BILINGUAL = [
 	"",
 	"- 新功能 A。",
 	"",
-	"**Full Changelog**: https://github.com/openvetta/open-vetta/compare/v1.2.2...v1.2.3",
+	"**Full Changelog**: https://github.com/example/helaxis/compare/v1.2.2...v1.2.3",
 	"",
 ].join("\n");
 
@@ -102,8 +102,8 @@ describe("readCurrentReleaseNote", () => {
 	});
 
 	it("开发态把本地暂存的配图内嵌显示，打包后保留 Release 地址", () => {
-		const url = "https://github.com/openvetta/open-vetta/releases/download/v1.2.3/whats-new-zh.webp";
-		const missing = "https://github.com/openvetta/open-vetta/releases/download/v1.2.3/missing.webp";
+		const url = "https://github.com/example/helaxis/releases/download/v1.2.3/whats-new-zh.webp";
+		const missing = "https://github.com/example/helaxis/releases/download/v1.2.3/missing.webp";
 		const note = `${SAMPLE}\n![介绍](${url})\n\n![没暂存](${missing})\n`;
 		const repo = makeRoot();
 		mkdirSync(join(repo, ".github", "release-notes", "images", "v1.2.3"), { recursive: true });

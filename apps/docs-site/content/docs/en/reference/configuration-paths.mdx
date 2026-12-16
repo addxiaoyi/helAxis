@@ -23,7 +23,7 @@ In the tables below, `~` means the current system user's home directory. The des
 | `~/.vetta/spaces.v1.json` | Sidebar workspaces, which projects and sessions belong to each, and each space's "Conversations can see projects in this space" switch |
 | `~/.vetta/ssh-hosts.json` | Registered SSH hosts (name, connection target, port, private key path, authentication method), without passwords |
 
-The `VETTA_HOME` environment variable moves the whole `~/.vetta` elsewhere; `VETTA_CODING_AGENT_DIR` overrides only the Agent directory (default `~/.vetta/agent`). Every Vetta process that reads and writes the same data (the desktop app and the command line) must use the same values, or sessions and configuration will split across directories.
+The `VETTA_HOME` environment variable moves the whole `~/.vetta` elsewhere; `VETTA_CODING_AGENT_DIR` overrides only the Agent directory (default `~/.vetta/agent`). Every helAxis process that reads and writes the same data (the desktop app and the command line) must use the same values, or sessions and configuration will split across directories.
 
 Secrets such as SSH host passwords and GitHub access tokens for marketplace sources are encrypted in this device's secure storage, not written to the plain configuration files above.
 
@@ -34,7 +34,7 @@ Secrets such as SSH host passwords and GitHub access tokens for marketplace sour
 | `<cwd>/AGENTS.md` | Long-lived project instructions automatically loaded by project sessions |
 | `<cwd>/.vetta/settings.json` | Project overrides for global Agent settings |
 | `<cwd>/.vetta/mcp.json` | Project-level MCP servers, active only in this project; it can be committed with the repository |
-| `<cwd>/.mcp.json` | The project MCP file used by other tools such as Claude Code; Vetta reads it into the project layer without rewriting it, and `.vetta/mcp.json` wins for a server defined in both |
+| `<cwd>/.mcp.json` | The project MCP file used by other tools such as Claude Code; helAxis reads it into the project layer without rewriting it, and `.vetta/mcp.json` wins for a server defined in both |
 | `<cwd>/.vetta/skills/` | Project-level skills |
 | `<cwd>/.vetta/extensions/` | Project-level Coding Agent extensions |
 
@@ -44,7 +44,7 @@ In an SSH remote project, the project files, including the project paths above, 
 
 ## Editing and migration rules
 
-1. Prefer the Vetta settings page so runtime validation and related state stay synchronized.
+1. Prefer the helAxis settings page so runtime validation and related state stay synchronized.
 2. Close active sessions before manual edits to avoid racing with a writer.
 3. Never let two processes write the same session file.
 4. Preserve directory structure and file names during migration; do not copy only one session body.

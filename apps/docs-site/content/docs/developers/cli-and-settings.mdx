@@ -12,9 +12,9 @@ CLI 适合从终端执行一次任务、输出 JSON 事件或启动 RPC。桌面
 | 已安装的桌面应用：`Vetta --agent-rpc <参数…>` | 正式使用。`--agent-rpc` 之后的参数原样交给 Agent 命令行 |
 | 从源码构建 `apps/cli-host`：`vetta <参数…>` | 在 monorepo 内开发或调试；`@vetta/cli-host` 没有发布到 npm |
 
-安装包不会在 `PATH` 中放入独立的 `vetta` 命令，而是复用应用自身的可执行文件：macOS 为 `/Applications/Vetta.app/Contents/MacOS/Vetta`，Windows 为安装目录中的 `Vetta.exe`，Linux 为安装后的 `Vetta` 可执行文件。该模式不启动窗口，日志写入 stderr。`Vetta --help` 只列出桌面应用自己的命令，并且只要参数里出现 `--help` 或 `-h` 就会显示这份帮助；Agent 参数以本页为准，源码入口可用 `vetta --help` 查看完整列表。
+helAxis 为兼容已有脚本保留原可执行文件名。安装包不会在 `PATH` 中放入独立的 `vetta` 命令。请直接调用 macOS 的 `/Applications/Vetta.app/Contents/MacOS/Vetta`、Windows 安装目录中的 `Vetta.exe` 或 Linux 的 `Vetta` 可执行文件。该模式不启动窗口，日志写入 stderr。`Vetta --help` 只列出桌面应用自己的命令，并且只要参数里出现 `--help` 或 `-h` 就会显示这份帮助；Agent 参数以本页为准，源码入口可用 `vetta --help` 查看完整列表。
 
-下文示例用 `vetta` 代表上述任一入口；使用安装包时替换为 `Vetta --agent-rpc`。
+下文示例用 `vetta` 代表上述任一入口；使用安装包时替换为对应的可执行文件路径和 `--agent-rpc`。
 
 ## 运行一次任务
 

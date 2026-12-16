@@ -130,12 +130,79 @@ export function changedFiles(baseRef = "origin/dev", gitImpl = git) {
 	const committed = gitImpl(["diff", "--name-only", "-z", `${mergeBase}...HEAD`]);
 	const workingTree = gitImpl(["diff", "--name-only", "-z", "HEAD"]);
 	const untracked = gitImpl(["ls-files", "--others", "--exclude-standard", "-z"]);
-
-	return [committed, workingTree, untracked]
+	const paths = [committed, workingTree, untracked]
 		.flatMap((output) => output.split("\0"))
 		.filter(Boolean)
 		.filter((file, index, files) => files.indexOf(file) === index)
 		.sort();
+	const gitlinks = new Set([
+		...readGitlinks(mergeBase, gitImpl).keys(),
+		...readGitlinks("HEAD", gitImpl).keys(),
+		...readIndexGitlinks(gitImpl),
+	]);
+
+	for (const path of gitlinks) {
+		paths.push(...changedSubmoduleFiles(path, mergeBase, gitImpl));
+	}
+
+	return [...new Set(paths)].sort();
+}
+
+function readGitlinks(revision, gitImpl) {
+	const output = gitImpl(["ls-tree", "-r", "-z", revision], { allowFail: true });
+	return new Map(
+		output
+			.split("\0")
+			.filter(Boolean)
+			.flatMap((entry) => {
+				const separator = entry.indexOf("\t");
+				if (separator < 0) return [];
+				const [mode, , object] = entry.slice(0, separator).split(" ");
+				return mode === "160000" ? [[entry.slice(separator + 1), object]] : [];
+			}),
+	);
+}
+
+function readIndexGitlinks(gitImpl) {
+	const output = gitImpl(["ls-files", "--stage", "-z"], { allowFail: true });
+	return output
+		.split("\0")
+		.filter(Boolean)
+		.flatMap((entry) => {
+			const separator = entry.indexOf("\t");
+			if (separator < 0 || !entry.startsWith("160000 ")) return [];
+			return [entry.slice(separator + 1)];
+		});
+}
+
+function changedSubmoduleFiles(path, baseCommitRef, gitImpl) {
+	const directory = join(repoRoot, path);
+	const head = gitImpl(["-C", directory, "rev-parse", "HEAD"], { allowFail: true });
+	if (!head) return [];
+
+	const baseCommit = readGitlinks(baseCommitRef, gitImpl).get(path);
+	let trackedChanges;
+	if (baseCommit) {
+		try {
+			gitImpl(["-C", directory, "cat-file", "-e", `${baseCommit}^{commit}`]);
+			trackedChanges = gitImpl(["-C", directory, "diff", "--name-only", "-z", baseCommit, "HEAD"]);
+		} catch {
+			trackedChanges = gitImpl(["-C", directory, "ls-files", "-z"]);
+		}
+	} else {
+		trackedChanges = gitImpl(["-C", directory, "ls-files", "-z"]);
+	}
+
+	const staged = gitImpl(["-C", directory, "diff", "--cached", "--name-only", "-z", "HEAD"], { allowFail: true });
+	const workingTree = gitImpl(["-C", directory, "diff", "--name-only", "-z", "HEAD"], { allowFail: true });
+	const untracked = gitImpl(
+		["-C", directory, "ls-files", "--others", "--exclude-standard", "-z"],
+		{ allowFail: true },
+	);
+	return [trackedChanges, staged, workingTree, untracked]
+		.flatMap((output) => output.split("\0"))
+		.filter(Boolean)
+		.map((file) => `${path}/${file}`);
 }
 
 export function parseBaseArgs(args, defaultBase = "origin/dev") {

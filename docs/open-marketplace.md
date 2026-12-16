@@ -4,8 +4,8 @@ Desktop 从 GitHub 下载配置 ref 的归档，并在本地读取 `.vetta/marke
 
 ## 推荐发布模式：静态分发分支
 
-市场源码与可安装分发分开：新仓库通常由 main 保存能力源码；已有官方市场为避免影响仍读取
-schema v2 的旧版 Desktop，使用独立的 marketplace-source 保存 `.vetta/marketplace.source.json`，并冻结 main 作为兼容来源；
+市场源码与可安装分发分开：新仓库通常由 main 保存能力源码；需要兼容 schema v2 的仓库可用
+独立的 marketplace-source 分支保存 `.vetta/marketplace.source.json`，并冻结 main 作为兼容来源。
 普通源码 PR 审核通过后，CI 构建未发布的插件版本并上传不可变 `.vettapkg`，
 再生成 gh-pages 上的 `.vetta/marketplace.json`、展示资源和非插件安装文件。
 Desktop 的市场来源 ref 配置为 gh-pages，无需另建注册服务或启用 GitHub Pages。
@@ -21,13 +21,12 @@ Desktop 的市场来源 ref 配置为 gh-pages，无需另建注册服务或启�
 
 ## 客户端来源管理
 
-云市场与 GitHub 来源独立启用：开源版只不包含云服务，仍可配置多个 GitHub 仓库；云版可同时浏览两类来源。
-内置官方 GitHub 来源与云市场独立存在。发行方可以通过 `VETTA_OPEN_MARKETPLACE_REPOSITORY` 替换其仓库；
-未配置时使用 OpenVetta 官方仓库。分支由 `VETTA_OPEN_MARKETPLACE_REF` 指定；官方仓库省略时使用
-`gh-pages`，自定义仓库省略时保留 `main` 兼容行为。归档 URL 可单独配置，否则从仓库与分支推导。
+helAxis 默认只读取本地安装状态和用户添加的 GitHub 来源。发行方可在构建时配置一个内置仓库。
+分支默认为 `main`；采用上述静态分发模式时，需显式指定 `gh-pages`。
 
 在「能力 → 市场来源」可添加多个仓库，分别设置启用、自动更新和分支，并单独刷新。
-内置来源可启停及设置自动更新，但不能在界面修改坐标或删除；自定义来源支持编辑和删除。
+内置来源始终启用，只能调整自动更新；自定义来源支持编辑、停用和删除。
+升级到未配置内置仓库的版本时，原内置来源转为已停用的自定义来源，同时关闭自动更新。
 关闭自动更新后浏览只读缓存，手动刷新仍会拉取远程内容。同步失败会标记对应来源，有可用缓存则继续展示。
 关闭或删除来源只影响目录发现，不卸载已经安装的能力。跨来源同名条目不合并身份，物理安装冲突仍需显式处理。
 
@@ -35,7 +34,7 @@ Desktop 的市场来源 ref 配置为 gh-pages，无需另建注册服务或启�
 
 添加私有仓库时，在表单中填写 GitHub fine-grained personal access token（PAT），权限只需要目标仓库的
 `Contents: Read-only`。令牌按来源单独保存到 Desktop 的系统安全存储，不会写入来源配置、市场快照、日志或发送给
-Vetta 服务；界面只显示“已配置”，不会回显令牌。更新或清除来源时可以分别替换或删除令牌。
+GitHub 服务；界面只显示“已配置”，不会回显令牌。更新或清除来源时可以分别替换或删除令牌。
 
 配置令牌后，客户端对 GitHub REST Contents/zipball API 使用 `Authorization: Bearer` 请求头。GitHub 返回的临时归档
 重定向只携带普通下载请求头，不会把令牌转发到签名地址；未配置令牌的公开仓库仍沿用原有匿名 raw/archive 下载路径。
@@ -90,7 +89,7 @@ Vetta 服务；界面只显示“已配置”，不会回显令牌。更新或�
 旧客户端会忽略此可选字段，无需修改 `schemaVersion` 或能力安装版本；内容变更仍须递增 `marketplaceVersion`。
 
 多个来源使用相同 `category` 时仍归为一组，缺少的语言逐项补齐，同一语言保留列表中先出现的非空译名。
-不同分类即使译名相同也不合并。内置的「连接」「Vetta 内置」「未分类」继续使用应用自带的 i18n 文案。
+不同分类即使译名相同也不合并。内置的「连接」「helAxis 内置」「未分类」继续使用应用自带的 i18n 文案。
 
 ## Plugin、MCP 与 Bundle
 
@@ -141,7 +140,7 @@ Plugin 的 `source.path` 指向一个可直接安装的插件目录。目录至�
 上例省略了市场顶层其它必填字段；版本和摘要只展示格式，必须替换成真实发布值。
 `version` 必须等于 `releases[]` 中最高的稳定版本。每个 `minAppVersion` 通常必须是已经
 正式发布且包含相应 Plugin API 的 App 版本。首次联调新协议时，市场发布配置可以把该
-版本显式钉到 OpenVetta 的 40 位不可变 commit；门禁会核对 Desktop 版本、Plugin API
+版本显式钉到上游项目的 40 位不可变 commit；门禁会核对 Desktop 版本、Plugin API
 与 schema，并在稳定 Release 存在后自动优先检查正式版本。
 客户端按当前 App 版本和 Plugin API 版本选最高兼容版本；没有兼容版本的插件及依赖
 它的 Bundle 暂不展示。下载安装前后都会检查 ZIP 的摘要与身份，下载后还核对
@@ -156,10 +155,10 @@ Release asset API URL；令牌只送到匹配来源的 GitHub API，不跟随资
 发布 ZIP 后，在将其引用加入正式市场 ref 前运行：
 
 ```bash
-node tools/open-vetta/scripts/release/check-plugin-marketplace-publication.mjs .vetta/marketplace.json
+node tools/helvetta/scripts/release/check-plugin-marketplace-publication.mjs .vetta/marketplace.json
 ```
 
-上述示例假定市场 CI 已将一个固定版本的 `open-vetta` 检出到 `tools/open-vetta/`；
+上述示例假定市场 CI 已将一个固定版本的 `helvetta` 检出到 `tools/helvetta/`；
 同时运行与该版本配套的 `vetta-plugin-cli sync --check`。它核实每个最低 App 版本的
 稳定 GitHub Release 或显式固定的首次联调 commit、对应宿主的 Plugin API 和 ZIP 摘要。
 同仓库公开 Release 的摘要取自 GitHub 附件元数据，避免 CI 抬高下载次数；元数据不可用时才下载核对。
@@ -495,8 +494,8 @@ bun scripts/quality/run-vitest.mjs --run apps/desktop/src/main/abilities/open-ma
 
 ## 内置来源配置
 
-客户端始终注册内置 GitHub 来源，发行方可以用环境变量替换其坐标：
+发行方可在构建时通过以下环境变量注册内置 GitHub 来源：
 
-- `VETTA_OPEN_MARKETPLACE_REPOSITORY`：GitHub 仓库 URL；未设置时使用 Vetta 官方市场仓库。
-- `VETTA_OPEN_MARKETPLACE_REF`：分支或 ref；官方仓库默认 `gh-pages`，发行方 fork 默认 `main`。
+- `VETTA_OPEN_MARKETPLACE_REPOSITORY`：`owner/repo` 或 GitHub 仓库 URL；留空时不注册内置来源。
+- `VETTA_OPEN_MARKETPLACE_REF`：仓库分支，默认为 `main`。
 - `VETTA_OPEN_MARKETPLACE_ARCHIVE_URL`：可选归档地址；未设置时根据仓库与 ref 推导。

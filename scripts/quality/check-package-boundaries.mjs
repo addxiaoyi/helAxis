@@ -39,8 +39,8 @@ const LIB_PREFIXES = [
 	"packages/theme-ui/",
 	"packages/markdown/",
 	"packages/ui/",
-	"packages/plugins/plugin-sdk/",
-	"packages/plugins/plugin-vite/",
+	"packages/plugin-sdk/",
+	"packages/plugin-vite/",
 ];
 
 const MANIFEST_TRUTH_PACKAGE_NAMES = new Set([
@@ -305,7 +305,7 @@ function checkCapabilityLayerImports(posixPath, specifiers, findings) {
 
 function checkPublicSystemSdkImports(posixPath, specifiers, findings) {
 	const isPublicSystemSdk =
-		posixPath.startsWith("packages/theme-sdk/") || posixPath.startsWith("packages/plugins/plugin-sdk/");
+		posixPath.startsWith("packages/theme-sdk/") || posixPath.startsWith("packages/plugin-sdk/");
 	if (!isPublicSystemSdk) return;
 	for (const specifier of specifiers) {
 		if (specifier.startsWith("@vetta-org/capability-sdk/internal/")) {

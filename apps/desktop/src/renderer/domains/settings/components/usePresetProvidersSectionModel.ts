@@ -90,6 +90,8 @@ export interface PresetProvidersSectionModel {
 	loading: boolean;
 	/** Per-provider draft API keys (always-visible enable inputs need independent drafts). */
 	draftKeys: Record<string, string>;
+	gatewayUrl: string;
+	onGatewayUrlChange: (address: string) => void;
 	saving: boolean;
 	labels: PresetProvidersSectionLabels;
 	onToggleExpanded: (row: PresetProviderRow) => void;
@@ -124,6 +126,7 @@ export function usePresetProvidersSectionModel({
 	const [openId, setOpenId] = useState<string | null>(null);
 	const [expandedId, setExpandedId] = useState<string | null>(null);
 	const [draftKeys, setDraftKeys] = useState<Record<string, string>>({});
+	const [gatewayUrl, setGatewayUrl] = useState("");
 	const [saving, setSaving] = useState(false);
 	const [refreshingId, setRefreshingId] = useState<string | null>(null);
 	const [modelsErrors, setModelsErrors] = useState<Record<string, string>>({});
@@ -173,22 +176,21 @@ export function usePresetProvidersSectionModel({
 				models: provider.models ?? [],
 				offline: true,
 			}));
-		const presetRows: BaseRow[] = presets.map((preset) => ({
-			id: preset.id,
-			displayName: preset.displayName,
-			api: preset.api,
-			baseUrl: config.providers[preset.id]?.baseUrl ?? preset.baseUrl,
-			icon: preset.icon,
-			managedBy: preset.managedBy,
-			// 已启用的用账号实际可用的 /models 结果,未启用的展示 models.dev 公共目录。
-			// 外部管理的只认它自己写进来的那一条,没接入就是空的。
-			models: preset.managedBy
-				? config.providers[preset.id]?.source === preset.managedBy
-					? (config.providers[preset.id]?.models ?? [])
-					: []
-				: (config.providers[preset.id]?.models ?? preset.catalogModels),
-			offline: false,
-		}));
+		const presetRows: BaseRow[] = [];
+		for (const preset of presets) {
+			const saved = config.providers[preset.id];
+			if (saved && !saved.source) continue;
+			presetRows.push({
+				id: preset.id,
+				displayName: preset.displayName,
+				api: preset.api,
+				baseUrl: saved?.baseUrl ?? preset.baseUrl,
+				icon: preset.icon,
+				managedBy: saved?.source === "magpie" ? saved.source : undefined,
+				models: saved?.models ?? preset.catalogModels,
+				offline: false,
+			});
+		}
 
 		return [...presetRows, ...orphaned].map((row) => {
 			// 外部管理的以它写进来的条目为准,其余以 Vetta 采纳的预设为准。
@@ -213,6 +215,7 @@ export function usePresetProvidersSectionModel({
 			return;
 		}
 		setOpenId(row.id);
+		if (row.id === "magpie") setGatewayUrl(row.baseUrl ?? "");
 		setDraftKeys((prev) => ({
 			...prev,
 			[row.id]: prev[row.id] ?? "",
@@ -244,14 +247,12 @@ export function usePresetProvidersSectionModel({
 
 	const adopt = useCallback(
 		async (row: PresetProviderRow): Promise<void> => {
-			const baseUrl = row.baseUrl;
+			const baseUrl = row.id === "magpie" ? gatewayUrl.trim().replace(/\/$/, "") : row.baseUrl;
 			const key = (draftKeys[row.id] ?? "").trim();
-			if (!key) return;
+			if (!key || row.managedBy || (row.id === "magpie" && !baseUrl)) return;
 			setSaving(true);
 			try {
 				// 填 key 即校验:拉不到模型一律不落盘、不启用。
-				// 预设服务商全是云端 API,拉不通时启用它也没有任何模型可用;放行「非认证类失败」
-				// 会让用户以为已生效,还得自己去发现它是个空壳。面板与草稿保留,改完再点一次即可。
 				// 已下线的旧条目不在内置目录里,没有可校验的上游,只改 key 不校验。
 				const fetched = row.offline ? null : await refreshModels(row.id, key, baseUrl);
 				if (fetched && (fetched.error || fetched.models.length === 0)) {
@@ -291,7 +292,7 @@ export function usePresetProvidersSectionModel({
 				setSaving(false);
 			}
 		},
-		[config, draftKeys, saveConfig, t],
+		[config, draftKeys, gatewayUrl, saveConfig, t],
 	);
 
 	/** 开关:已采纳的只翻转 disabled,保留密钥与模型;未采纳的展开输入框让用户填 key。 */
@@ -414,6 +415,8 @@ export function usePresetProvidersSectionModel({
 		error,
 		loading,
 		draftKeys,
+		gatewayUrl,
+		onGatewayUrlChange: setGatewayUrl,
 		saving,
 		labels: {
 			title: t("presetProviders"),

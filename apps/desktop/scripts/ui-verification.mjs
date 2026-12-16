@@ -14,7 +14,7 @@ import {
 } from "node:fs";
 import { createServer } from "node:net";
 import { homedir, tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
 	createProfileEnvironment,
@@ -38,6 +38,8 @@ const currentScriptPath = fileURLToPath(import.meta.url);
 const runtimeCanaryProviderPath = join(desktopRoot, "scripts", "runtime-canary-provider.ts");
 const runtimeCanaryRunnerPath = join(desktopRoot, "scripts", "runtime-canary-runner.ts");
 const childTimeoutMs = 120_000;
+const rendererTitles = ["helAxis", "helAxis Desktop", "Vetta Desktop"];
+const bunExecutable = process.execPath;
 
 function printJson(value) {
 	process.stdout.write(`${JSON.stringify(value)}\n`);
@@ -53,6 +55,8 @@ function resolveStateLayout(profile, state) {
 
 function resolveVerificationEnv(layout, state) {
 	const environment = createProfileEnvironment(layout);
+	environment.Path = [dirname(bunExecutable), process.env.PATH].filter(Boolean).join(delimiter);
+	environment.PATH = environment.Path;
 	if (!state?.runtimeCanary) return environment;
 	return {
 		...environment,
@@ -66,7 +70,7 @@ function resolveDebugCli(state) {
 	if (state?.runtimeCanary) {
 		return { command: state.runtimeCanary.installedCliPath, prefixArgs: [] };
 	}
-	return { command: "bun", prefixArgs: [debugCliPath] };
+	return { command: bunExecutable, prefixArgs: [debugCliPath] };
 }
 
 function isProcessAlive(pid) {
@@ -125,7 +129,7 @@ async function findFreePort() {
 	});
 }
 
-async function inspectCdp(endpoint) {
+async function inspectCdp(endpoint, rendererPort) {
 	try {
 		const targets = await readHttpJson(`${endpoint}/json/list`);
 		if (!Array.isArray(targets)) throw new Error("CDP target list was not an array");
@@ -135,9 +139,10 @@ async function inspectCdp(endpoint) {
 		const devtoolsTargetCount = pages.filter(
 			(target) => typeof target.url === "string" && target.url.startsWith("devtools://"),
 		).length;
+		const rendererRoot = `http://127.0.0.1:${rendererPort}/`;
 		const mainWindow =
-			pages.find((target) => target.title === "Vetta Desktop") ??
-			pages.find((target) => typeof target.url === "string" && target.url.startsWith("http")) ??
+			pages.find((target) => target.url === rendererRoot || target.url?.startsWith(`${rendererRoot}#/`)) ??
+			pages.find((target) => rendererTitles.includes(target.title)) ??
 			null;
 		return {
 			ok: true,
@@ -164,10 +169,10 @@ async function inspectCdp(endpoint) {
 }
 
 function readDevUiInfo(layout) {
-	const result = spawnSync("bun", [debugCliPath, "debug", "run", "ui.info"], {
+	const result = spawnSync(bunExecutable, [debugCliPath, "debug", "run", "ui.info"], {
 		cwd: repoRoot,
 		encoding: "utf8",
-		env: createProfileEnvironment(layout),
+		env: resolveVerificationEnv(layout, null),
 		timeout: 8_000,
 		windowsHide: true,
 	});
@@ -211,7 +216,7 @@ async function statusResult(profile) {
 			error: { code: "UI_HOST_NOT_RUNNING", message: `${profile} UI host is not running` },
 		});
 	}
-	const uiInfo = await inspectCdp(`http://127.0.0.1:${state.cdpPort}`);
+	const uiInfo = await inspectCdp(`http://127.0.0.1:${state.cdpPort}`, state.rendererPort);
 	return createStatusResult(resolveStateLayout(profile, state), state, uiInfo);
 }
 
@@ -303,13 +308,14 @@ function selectMainWindow(layout, uiInfo) {
 	const tabListResult = runPlaywright(layout, ["tab-list"], true, 15_000);
 	if (tabListResult.status !== 0) throw new Error("Unable to list Electron renderer tabs");
 	const mainWindowUrl = uiInfo.mainWindow?.url;
-	const matchingLine = tabListResult.stdout
-		.split(/\r?\n/)
-		.find((line) => line.includes("[Vetta Desktop](") && (!mainWindowUrl || line.includes(mainWindowUrl)));
+	const tabs = tabListResult.stdout.split(/\r?\n/).filter((line) => /^- \d+:/.test(line));
+	const matchingLine =
+		tabs.find((line) => mainWindowUrl && line.includes(`](${mainWindowUrl})`)) ??
+		tabs.find((line) => rendererTitles.some((title) => line.includes(`[${title}](`)));
 	const index = matchingLine?.match(/^- (\d+):/)?.[1];
-	if (index === undefined) throw new Error("Unable to find the Vetta Desktop renderer tab");
+	if (index === undefined) throw new Error("Unable to find the helAxis renderer tab");
 	const selectResult = runPlaywright(layout, ["tab-select", index]);
-	if (selectResult.status !== 0) throw new Error("Unable to select the Vetta Desktop renderer tab");
+	if (selectResult.status !== 0) throw new Error("Unable to select the helAxis renderer tab");
 }
 
 function prepareProfile(layout, sync = false) {
@@ -337,7 +343,7 @@ async function startDetached(layout, runtimeCanaryEnabled) {
 	mkdirSync(dirname(layout.logPath), { recursive: true });
 	const logFd = openSync(layout.logPath, "a");
 	const child = spawn(
-		"bun",
+		bunExecutable,
 		[
 			currentScriptPath,
 			"serve",
@@ -348,6 +354,7 @@ async function startDetached(layout, runtimeCanaryEnabled) {
 		],
 		{
 			cwd: repoRoot,
+			env: resolveVerificationEnv(layout, null),
 			detached: true,
 			stdio: ["ignore", logFd, logFd],
 			windowsHide: true,
@@ -361,7 +368,7 @@ async function startDetached(layout, runtimeCanaryEnabled) {
 		const state = readState(layout);
 		if (state?.hostPid && !isProcessAlive(state.hostPid)) break;
 		if (state?.cdpPort) {
-			const uiInfo = await inspectCdp(`http://127.0.0.1:${state.cdpPort}`);
+			const uiInfo = await inspectCdp(`http://127.0.0.1:${state.cdpPort}`, state.rendererPort);
 			if (uiInfo.ok && uiInfo.result.targetFound) {
 				try {
 					ensureAttached(layout, uiInfo.result);
@@ -400,11 +407,11 @@ async function startRuntimeCanaryProvider(layout) {
 	const restartReportPath = join(fixtureRoot, "restart-report.json");
 	mkdirSync(fixtureRoot, { recursive: true });
 	const child = spawn(
-		"bun",
+		bunExecutable,
 		[runtimeCanaryProviderPath, "--root", fixtureRoot, "--ready-file", readyFilePath],
 		{
 			cwd: repoRoot,
-			env: createProfileEnvironment(layout),
+			env: resolveVerificationEnv(layout, null),
 			stdio: "inherit",
 			windowsHide: true,
 		},
@@ -593,7 +600,7 @@ async function startDesktopVerificationProcess(layout, runtimeCanary, desktopGen
 		...(runtimeCanary ? { runtimeCanary: runtimeCanary.state } : {}),
 	};
 	writeState(layout, state);
-	const child = spawn("bun", ["run", "dev:verify"], {
+	const child = spawn(bunExecutable, ["run", "dev:verify"], {
 		cwd: desktopRoot,
 		env: {
 			...resolveVerificationEnv(layout, state),
@@ -763,7 +770,7 @@ if (parsed.command === "start") {
 	}
 	const stateLayout = resolveStateLayout(parsed.profile, state);
 	const result = runtimeCanaryRequested
-		? spawnSync("bun", [runtimeCanaryRunnerPath, "--state-file", stateLayout.statePath], {
+		? spawnSync(bunExecutable, [runtimeCanaryRunnerPath, "--state-file", stateLayout.statePath], {
 				cwd: repoRoot,
 				env: resolveVerificationEnv(stateLayout, state),
 				stdio: "inherit",

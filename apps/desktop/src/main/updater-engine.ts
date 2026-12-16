@@ -99,7 +99,7 @@ function normalizeReleaseNotes(
 	releaseNotes: UpdateInfo["releaseNotes"],
 	language: ReleaseNoteLanguage,
 ): Pick<UpdateEngineInfo, "releaseNote" | "earlierReleaseNotes"> {
-	// 双语说明只留界面语言那一段；正文开头的「# Vetta x.y.z」对话框已有，一并去掉。
+		// 双语说明只留界面语言那一段；正文开头的版本标题由对话框展示。
 	const toMarkdown = (note: string) =>
 		stripReleaseNoteHeader(selectReleaseNoteLanguage(releaseNotesHtmlToMarkdown(note), language));
 	if (typeof releaseNotes === "string") return { releaseNote: toMarkdown(releaseNotes) || undefined };
@@ -168,7 +168,7 @@ export class ElectronUpdaterEngine implements UpdateEngine {
 		private readonly innoWindowsUpdate?: InnoWindowsUpdateController,
 		private readonly nativeMacUpdateEvents?: NativeMacUpdateEvents,
 		private readonly quitHooks: UpdateEngineQuitHooks = {},
-		// 发布说明是双语的：GitHub 上两段同现，应用内只显示界面语言对应的一段。
+		// 发布说明是双语的；应用内只显示界面语言对应的一段。
 		private readonly getLanguage: () => ReleaseNoteLanguage = () => "en",
 	) {
 		this.updater.autoDownload = false;

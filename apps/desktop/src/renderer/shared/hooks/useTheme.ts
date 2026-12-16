@@ -12,13 +12,7 @@ import {
 	type ThemeTransitionOptions,
 	withThemeTransition,
 } from "../theme/apply";
-import { DEFAULT_THEME_ID, resolveThemeId, THEMES } from "../theme/themes";
-
-const COLOR_THEME_LABEL_KEYS = {
-	mono: "colorThemes.mono",
-	default: "colorThemes.default",
-	sand: "colorThemes.sand",
-} as const;
+import { DEFAULT_THEME_ID, localizedThemes, resolveThemeId } from "../theme/themes";
 
 function getThemeSnapshot(): DesktopThemeSnapshot {
 	const storedMode = localStorage.getItem(MODE_STORAGE_KEY);
@@ -182,13 +176,7 @@ export function useThemeController(): void {
 	useEffect(() => {
 		return window.vetta.theme.onHelpRequested(() => ({
 			state: getThemeSnapshot(),
-			themes: THEMES.map(({ id, label }) => {
-				const labelKey = COLOR_THEME_LABEL_KEYS[id as keyof typeof COLOR_THEME_LABEL_KEYS];
-				return {
-					id,
-					label: labelKey ? i18n.t(`settings:${labelKey}`) : label,
-				};
-			}),
+			themes: localizedThemes((key) => i18n.t(`settings:${key}`)).map(({ id, label }) => ({ id, label })),
 		}));
 	}, []);
 }

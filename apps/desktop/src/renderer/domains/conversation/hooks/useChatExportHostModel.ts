@@ -10,7 +10,7 @@ function nextPaint(): Promise<void> {
 
 function safeFileName(value: string): string {
 	const normalized = value.trim().replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_");
-	return `${normalized || "Vetta 会话"}.html`;
+	return `${normalized || "helAxis 会话"}.html`;
 }
 
 export interface ChatExportHostModel {

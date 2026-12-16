@@ -3,7 +3,7 @@ name: desktop-packaged
 on:
   push:
     branches:
-      - dev
+      - main
   pull_request:
 
 permissions:
@@ -17,6 +17,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
       - name: Test packaging contract helpers
         run: node --test apps/desktop/scripts/desktop-packaging-layout.test.mjs apps/desktop/scripts/electron-e2e-service-options.node-test.mjs apps/desktop/scripts/packaged-e2e-binary.node-test.mjs apps/desktop/scripts/packaged-native-dependencies.test.mjs apps/desktop/scripts/windows-sandbox-packaging.test.mjs
@@ -32,6 +34,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          submodules: recursive
 
       - name: Detect packaging-sensitive changes
         id: detect
@@ -64,6 +67,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
       - name: Prepare Windows sandbox
         if: runner.os == 'Windows'
@@ -98,11 +103,11 @@ jobs:
         working-directory: apps/desktop
         env:
           VETTA_BUILD_ENV: test
-          VETTA_OPEN_MARKETPLACE_REPOSITORY: openvetta/vetta-official-marketplace
           VETTA_SPEECH_INPUT_ENABLED: "false"
-          VETTA_UPDATE_GITHUB_OWNER: openvetta
-          VETTA_UPDATE_GITHUB_REPO: open-vetta
-          VETTA_UPDATE_PROVIDER: github
+          VETTA_UPDATE_PROVIDER: generic
+          VETTA_UPDATE_URL: https://updates.helaxis.invalid/desktop/packaged
+          VETTA_HOMEPAGE_URL: https://helaxis.invalid
+          VETTA_MAINTAINER_EMAIL: release@helaxis.invalid
         run: bun run ${{ matrix.build-command }}
 
       - name: Run packaged Electron smoke and updater E2E

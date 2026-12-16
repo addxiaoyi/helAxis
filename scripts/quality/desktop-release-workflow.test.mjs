@@ -37,14 +37,7 @@ describe("Desktop release workflow contracts", () => {
 
 	it("publishes each platform's installers as soon as it is built", () => {
 		expect(jobs.build.strategy["fail-fast"]).toBe(false);
-		expect(Object.keys(jobs)).toEqual([
-			"prepare",
-			"quality",
-			"build",
-			"android",
-			"promote",
-			"publish-github-metadata",
-		]);
+		expect(Object.keys(jobs)).toEqual(["prepare", "quality", "build", "android", "promote"]);
 		expect(workflow).not.toContain("release-build-");
 		expect(workflow).not.toContain("test:e2e:packaged");
 		expect(workflow).not.toContain("merge:updates:mac");
@@ -52,36 +45,40 @@ describe("Desktop release workflow contracts", () => {
 		const index = (name) => buildSteps.findIndex((step) => step.name === name);
 		const build = index("Build updater artifacts");
 		const verify = index("Verify updater artifacts");
+		const verifyLinuxPackages = index("Verify Linux package publisher metadata");
 		const rename = index("Name macOS update metadata per architecture");
 		const renameWindows = index("Name Windows update metadata per architecture");
-		const upload = index("Upload updater artifacts");
-		const r2 = index("Publish installers to R2 and stage update metadata");
-		const github = index("Add installers to GitHub Release");
+		const upload = index("Upload installers and update metadata as a private workflow artifact");
 		expect(build).toBeLessThan(verify);
+		expect(verifyLinuxPackages).toBeGreaterThan(verify);
+		expect(verifyLinuxPackages).toBeLessThan(rename);
+		expect(buildSteps[verifyLinuxPackages].if).toContain("runner.os == 'Linux'");
+		expect(buildSteps[verifyLinuxPackages].run).toBe("node scripts/verify-linux-packages.mjs");
+		expect(buildSteps[verifyLinuxPackages].env.VETTA_HOMEPAGE_URL).toBe("$" + "{{ vars.VETTA_HOMEPAGE_URL }}");
+		expect(buildSteps[verifyLinuxPackages].env.VETTA_MAINTAINER_EMAIL).toBe(
+			"$" + "{{ vars.VETTA_MAINTAINER_EMAIL }}",
+		);
 		expect(verify).toBeLessThan(rename);
 		expect(rename).toBeLessThan(upload);
 		expect(verify).toBeLessThan(renameWindows);
 		expect(renameWindows).toBeLessThan(upload);
 		expect(buildSteps[renameWindows].run).toContain("latest-win-$" + "{{ matrix.winArch }}.yml");
-		expect(upload).toBeLessThan(r2);
-		expect(r2).toBeLessThan(github);
+		expect(buildSteps[upload].if).toContain("needs.prepare.outputs.should-publish != 'true'");
 		expect(buildSteps[upload].with.name).toBe("desktop-$" + "{{ matrix.platform }}");
 		expect(buildSteps[verify].if).toContain("runner.os != 'Windows'");
-		expect(jobs.build.permissions).toEqual({ contents: "write" });
+		expect(jobs.build.permissions).toEqual({ contents: "read" });
 	});
 
 	// 构建任务只上传安装包与暂存清单；清单上线集中在 desktop-promote。
 	it("never publishes update metadata from a platform build", () => {
 		const buildSteps = jobs.build.steps;
 		const r2 = buildSteps.find((step) => step.name === "Publish installers to R2 and stage update metadata");
-		expect(r2.if).toContain("needs.prepare.outputs.release_target == 'r2'");
+		expect(r2.if).toContain("needs.prepare.outputs.should-publish == 'true'");
 		expect(r2.run).toBe("node scripts/publish-update-artifacts-r2.mjs --stage-metadata");
 		expect(workflow).not.toContain("publish:updates:r2");
-		const github = buildSteps.find((step) => step.name === "Add installers to GitHub Release");
-		expect(github.run).toContain("publish-github-installers.mjs --platform desktop");
-		expect(github.run).not.toContain(".yml");
-		expect(github.run).not.toContain("--draft");
 		expect(workflow).not.toContain("verify-update-feed");
+		expect(workflow).not.toContain("gh release");
+		expect(workflow).not.toContain("publish-github-installers");
 	});
 
 	// 上线清单会让用户开始收到新版本：全部平台成功后自动调用，也保留手动入口，
@@ -98,15 +95,14 @@ describe("Desktop release workflow contracts", () => {
 		expect(promote.jobs.promote.concurrency.group).toBe("desktop-promote-$" + "{{ inputs.channel }}");
 		const steps = promote.jobs.promote.steps;
 		const resolve = steps.find((step) => step.name === "Resolve R2 update target");
-		expect(resolve.env.INPUT_RELEASE_TARGET).toBe("r2");
+		expect(resolve.env.INPUT_CHANNEL).toBe("$" + "{{ inputs.channel }}");
 		expect(resolve.env.VAR_RELEASE_CHANNEL).toBe("$" + "{{ vars.VETTA_RELEASE_CHANNEL }}");
 		expect(resolve.run).toContain("resolve-desktop-release-config.mjs --export-env");
 		const run = steps.find((step) => step.name === "Promote staged update metadata");
 		expect(run.run).toContain("node scripts/promote-update-metadata-r2.mjs");
 		expect(run.run).toContain("--dry-run");
-		const attach = steps.find((step) => step.name === "Attach promoted metadata to GitHub Release");
-		expect(attach.if).toContain("!inputs.dry_run");
-		expect(attach.if).toContain("inputs.channel != 'test'");
+		expect(promote.permissions).toEqual({ contents: "read" });
+		expect(JSON.stringify(steps)).not.toContain("github.token");
 		expect(JSON.stringify(promote)).not.toContain("github.event.inputs");
 	});
 
@@ -114,34 +110,30 @@ describe("Desktop release workflow contracts", () => {
 		expect(jobs.promote.needs).toEqual(["prepare", "build"]);
 		expect(jobs.promote.uses).toBe("./.github/workflows/desktop-promote.yml");
 		expect(jobs.promote.if).toContain("needs.prepare.outputs.should-publish == 'true'");
-		expect(jobs.promote.if).toContain("needs.prepare.outputs.release_target == 'r2'");
+		expect(jobs.promote.if).toContain("needs.prepare.outputs.should-publish == 'true'");
 		expect(jobs.promote.if).toContain("github.event.inputs.auto_promote != 'false'");
 		expect(jobs.promote.if).not.toContain("always()");
 		expect(jobs.promote.if).not.toContain("failure()");
 		expect(jobs.promote.with.version).toBe("$" + "{{ needs.prepare.outputs.release-version }}");
 		expect(jobs.promote.with.channel).toBe("$" + "{{ needs.prepare.outputs.channel }}");
 		expect(jobs.promote.secrets).toBe("inherit");
-		expect(jobs.promote.permissions).toEqual({ contents: "write" });
+		expect(jobs.promote.permissions).toEqual({ contents: "read" });
 		expect(parse(workflow).on.workflow_dispatch.inputs.auto_promote.default).toBe(true);
 	});
 
-	it("uploads GitHub update metadata only after every platform build succeeds", () => {
-		const job = jobs["publish-github-metadata"];
-		expect(job.needs).toEqual(["prepare", "build"]);
-		expect(job.if).toContain("needs.prepare.outputs.should-publish == 'true'");
-		expect(job.if).toContain("needs.prepare.outputs.release_target == 'github'");
-		expect(job.if).not.toContain("always()");
-		expect(job.if).not.toContain("failure()");
-		expect(job.permissions).toEqual({ contents: "write" });
-		const upload = job.steps.find(
-			(step) => step.name === "Merge per-architecture metadata and upload to GitHub Release",
+	it("keeps installers and the Android APK in private Actions artifacts", () => {
+		const desktopArtifact = jobs.build.steps.find(
+			(step) => step.name === "Upload installers and update metadata as a private workflow artifact",
 		);
-		expect(upload.run).toContain("merge-mac-update-metadata.mjs");
-		expect(upload.run).toContain("merge-windows-update-metadata.mjs");
-		expect(upload.run.indexOf("merge-windows-update-metadata.mjs")).toBeLessThan(
-			upload.run.indexOf("gh release upload"),
+		expect(desktopArtifact.with.name).toBe("desktop-$" + "{{ matrix.platform }}");
+		expect(desktopArtifact.with["retention-days"]).toBe(30);
+		const androidArtifact = jobs.android.steps.find(
+			(step) => step.name === "Upload signed APK as a private workflow artifact",
 		);
-		expect(upload.run).toContain("latest*.yml");
+		expect(androidArtifact.with.name).toBe("apk");
+		expect(androidArtifact.with["retention-days"]).toBe(30);
+		expect(workflow).not.toContain("gh release");
+		expect(workflow).not.toContain("release upload");
 	});
 
 	it("runs quality and packaging tests before the platform matrix", () => {
@@ -157,7 +149,7 @@ describe("Desktop release workflow contracts", () => {
 		const sandboxSteps = actionSteps("prepare-windows-sandbox");
 		expect(sandboxSteps).toHaveLength(1);
 		const [download] = sandboxSteps;
-		expect(download.env.SANDBOX_REPOSITORY).toBe("openvetta/codex");
+		expect(download.env.SANDBOX_REPOSITORY).toBe("$" + "{{ github.repository_owner }}/codex");
 		expect(download.env.SANDBOX_TAG).toMatch(/^vetta-sandbox-v\d+\.\d+\.\d+$/);
 		expect(download.env.SANDBOX_COMMIT).toMatch(/^[0-9a-f]{40}$/);
 		expect(download.env.SANDBOX_ARCHIVE_SHA256).toMatch(/^[0-9a-f]{64}$/);
@@ -256,8 +248,8 @@ describe("Desktop release workflow contracts", () => {
 		expect(workflow).toContain("OUTPUT_BUILD_VERSION");
 		expect(workflow).toContain("REQUIRE_RELEASE_SIGNATURE");
 		expect(workflow).toContain("needs.prepare.outputs.should-publish == 'true'");
-		const github = jobs.build.steps.find((step) => step.name === "Add installers to GitHub Release");
-		expect(github.env.RELEASE_VERSION).toBe("$" + "{{ needs.prepare.outputs.release-version }}");
+		expect(jobs.build.permissions).toEqual({ contents: "read" });
+		expect(jobs.android.permissions).toEqual({ contents: "read" });
 	});
 
 	// im-gateway 的 sidecar 由 prepare-pack.js 交叉编译进发布包，但它的 Go 测试
@@ -291,31 +283,31 @@ describe("Desktop release workflow contracts", () => {
 		expect(timeout).toBeGreaterThanOrEqual(120);
 	});
 
-	// R2 是更新源，GitHub Release 是对外的下载入口和版本说明归档。早先两个发布 job
-	// 按 release_target 互斥，商业版发版在 GitHub 上什么都看不到。
-	it("publishes a GitHub Release alongside R2 for every non-test channel", () => {
-		expect(workflow).toContain("- name: Add installers to GitHub Release");
-		expect(workflow).toContain("needs.prepare.outputs.channel != 'test'");
-		expect(workflow).not.toContain("needs.prepare.outputs.release_target != 'r2'");
+	it("publishes installer files and update metadata exclusively to the configured object store", () => {
+		expect(workflow).toContain("Publish installers to R2 and stage update metadata");
+		expect(workflow).toContain("Publish signed Android APK to R2");
+		expect(workflow).toContain("node scripts/publish-update-artifacts-r2.mjs --stage-metadata");
+		expect(workflow).not.toContain("publish-github-installers");
+		expect(workflow).not.toContain("gh release");
+		expect(parse(workflow).jobs.promote.needs).toEqual(["prepare", "build"]);
 	});
 
-	it("uses the versioned release note as the GitHub Release body", () => {
+	it("keeps offline release notes as an artifact instead of a hosted release", () => {
 		expect(workflow).toContain("node scripts/release/release-notes.mjs --check");
-		expect(workflow).toContain("node scripts/release/publish-github-installers.mjs");
-		expect(workflow).not.toContain("--generate-notes");
+		expect(workflow).not.toContain("gh release");
 		// 正文缺失要在质量阶段就失败，而不是等平台矩阵签名公证跑完。
 		const qualityJob = workflow.slice(workflow.indexOf("\n  quality:"), workflow.indexOf("\n  build:"));
 		expect(qualityJob).toContain("node scripts/release/release-notes.mjs --check");
 	});
 
-	it("builds Android with its own version and publishes the APK to the matching desktop release", () => {
+	it("builds Android with its own version and publishes the APK to the object store", () => {
 		const android = jobs.android;
 		expect(android.needs).toEqual(["prepare", "quality"]);
 		expect(android.if).toBe(
 			"needs.prepare.outputs.should-publish == 'true' && needs.prepare.outputs.channel != 'test'",
 		);
 		expect(android.environment).toBe("desktop-production");
-		expect(android.permissions).toEqual({ contents: "write" });
+		expect(android.permissions).toEqual({ contents: "read" });
 		const steps = android.steps;
 		const index = (name) => steps.findIndex((step) => step.name === name);
 		const prepare = steps[index("Prepare Android release signing")];
@@ -334,13 +326,19 @@ describe("Desktop release workflow contracts", () => {
 			"-PvettaSplitApks=true :androidApp:assembleRelease",
 		);
 		expect(steps[index("Verify and name signed Android APK")].run).toContain('apksigner" verify');
-		expect(steps[index("Upload signed Android APK")].with.path).toBe("$" + "{{ env.VETTA_ANDROID_APK_PATH }}");
-		const publish = steps[index("Add Android APK to GitHub Release")];
+		const artifact = steps[index("Upload signed APK as a private workflow artifact")];
+		expect(artifact.with.path).toBe("$" + "{{ env.VETTA_ANDROID_APK_PATH }}");
+		const publish = steps[index("Publish signed Android APK to R2")];
 		expect(publish.env.RELEASE_VERSION).toBe("$" + "{{ needs.prepare.outputs.release-version }}");
-		expect(publish.run).toContain("publish-github-installers.mjs --platform android");
+		expect(publish.run).toContain("publish-android-apk-r2.mjs");
 		expect(index("Test Android host logic")).toBeLessThan(index("Build signed Android release APK"));
 		expect(index("Build signed Android release APK")).toBeLessThan(index("Verify and name signed Android APK"));
-		expect(index("Verify and name signed Android APK")).toBeLessThan(index("Add Android APK to GitHub Release"));
+		expect(index("Verify and name signed Android APK")).toBeLessThan(
+			index("Upload signed APK as a private workflow artifact"),
+		);
+		expect(index("Upload signed APK as a private workflow artifact")).toBeLessThan(
+			index("Publish signed Android APK to R2"),
+		);
 		expect(steps[index("Clean Android signing key")].if).toBe("always()");
 		const gradle = readFileSync(
 			join(import.meta.dirname, "../../apps/mobile/client-android/androidApp/build.gradle.kts"),

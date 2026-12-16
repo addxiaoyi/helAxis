@@ -40,7 +40,7 @@ describe.skipIf(!gitBash)("Git Bash 作为命令 shell（真机）", () => {
 		const [workingDirectory, greeting] = result.stdout.trim().split(/\r?\n/);
 		// MSYS 把 Windows 路径呈现成 /c/...，所以只断言「是 POSIX 绝对路径且指向本项目」。
 		expect(workingDirectory).toMatch(/^\/[a-z]\//);
-		expect(workingDirectory?.endsWith("/open-vetta")).toBe(true);
+		expect(workingDirectory?.endsWith("/helvetta")).toBe(true);
 		expect(greeting).toBe("中文");
 		// 每次 `bash -lc` 都要重新读一遍 profile；并行跑测试时机器忙，默认 5s 会偶发超时。
 	}, 30_000);

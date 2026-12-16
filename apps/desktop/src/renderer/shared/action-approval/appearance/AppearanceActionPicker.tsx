@@ -1,14 +1,8 @@
-import { THEMES } from "@shared/theme/themes";
+import { localizedThemes } from "@shared/theme/themes";
 import { AppearanceActionPickerView } from "@vetta-org/theme-ui/action-approval/AppearanceActionPickerView";
 import type { AppearanceModeOption, AppearanceThemeMode, AppearanceThemePreview } from "@vetta-org/theme-ui/action-approval";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-
-const COLOR_THEME_LABEL_KEYS = {
-	mono: "colorThemes.mono",
-	default: "colorThemes.default",
-	sand: "colorThemes.sand",
-} as const;
 
 export function AppearanceActionPicker({
 	mode,
@@ -34,11 +28,10 @@ export function AppearanceActionPicker({
 
 	const themes = useMemo<AppearanceThemePreview[]>(
 		() =>
-			THEMES.map((theme) => {
-				const labelKey = COLOR_THEME_LABEL_KEYS[theme.id as keyof typeof COLOR_THEME_LABEL_KEYS];
+			localizedThemes((key) => t(key)).map((theme) => {
 				return {
 					id: theme.id,
-					label: labelKey ? t(labelKey) : theme.label,
+					label: theme.label,
 					dark: {
 						primary: theme.dark.primary,
 						accent: theme.dark.accent,

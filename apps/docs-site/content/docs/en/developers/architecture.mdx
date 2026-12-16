@@ -1,9 +1,9 @@
 ---
 title: Architecture and package boundaries
-description: Understand the dependency direction between Vetta applications, runtime packages, and core Agent packages.
+description: Understand the dependency direction between helAxis applications, runtime packages, and core Agent packages.
 ---
 
-Vetta uses a monorepo for the desktop application, companion services, and core TypeScript packages. Dependencies flow in one direction:
+helAxis uses a monorepo for the desktop application, companion services, and core TypeScript packages. Dependencies flow in one direction:
 
 ```text
 applications → runtime-desktop → coding-agent → runtime-* (node, tools, mcp, storage, ...) → runtime-core → agent-core → ai

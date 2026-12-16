@@ -3,15 +3,11 @@
  * 五种 type 共用一套卡片与详情呈现；物理安装仍分三轨，MCP 的可选受管运行时也是其轨道内部实现。
  */
 import type {
-	AddMarketplaceSourceInput,
-	GitHubMarketplaceOrigin,
+	MarketplaceOrigin,
 	InstalledPlugin,
-	MarketplaceSource,
-	OpenMarketplaceCatalog,
 	OpenMarketplaceMcpRuntimeProgress,
 	PluginPermission,
 	SkillProvenance,
-	UpdateMarketplaceSourceInput,
 } from "@preload/api";
 import type { AbilityDetail, AbilityMember, AbilityType, MarketAbility } from "@shared/lib/api";
 import type { McpSettingsModel } from "../settings/components/useMcpSettingsModel";
@@ -27,7 +23,8 @@ export type AbilityCatalogSource =
 	| { kind: "builtin"; id: "builtin" }
 	| { kind: "local"; id: "local" }
 	| { kind: "server"; id: "server" }
-	| { kind: "github"; id: string; name: string; repository: string };
+	| { kind: "retired"; id: string; name: string }
+	| { kind: "bundled"; id: string; name: string };
 
 /** 来源筛选：全部 / 市场条目 / 随 App 分发的内置能力。只在「公开」分区生效。 */
 export type AbilityProvenanceFilter = "all" | "market" | "builtin";
@@ -120,8 +117,8 @@ export interface AbilityBase {
 	isBuiltin: boolean;
 	/** 是否有对应的市场目录定义，含未独立上架的 bundle 成员。 */
 	fromMarket: boolean;
-	/** 仅 GitHub 开源市场能力携带；服务端市场与本地能力为空。 */
-	origin?: GitHubMarketplaceOrigin;
+	/** 仅市场能力携带；本地能力为空。 */
+	origin?: MarketplaceOrigin;
 	market?: MarketAbility;
 	/** 随应用分发的详情介绍；市场条目仍以 market.detail 为准。 */
 	detail?: AbilityDetail;
@@ -254,14 +251,6 @@ export interface AbilitiesModel {
 	uninstallBundleMembers: (members: AbilityItem[]) => void;
 	importSkillArchive: (file: File) => void;
 	importPluginArchive: (file: File) => void;
-	addMarketplaceSource: (input: AddMarketplaceSourceInput) => Promise<void>;
-	updateMarketplaceSource: (id: string, input: UpdateMarketplaceSourceInput) => Promise<void>;
-	removeMarketplaceSource: (id: string) => Promise<void>;
-	clearMarketplaceSourceCredential: (id: string) => Promise<void>;
-	/** 已配置的 GitHub 市场来源（含内置默认源）。 */
-	marketplaceSources: MarketplaceSource[];
-	marketplaceCatalog: OpenMarketplaceCatalog;
-	refreshMarketplaceSource: (id: string) => Promise<void>;
 	startAddManualMcp: () => void;
 	/** 刚装好、待提示配置权限的插件 slug；为空表示不提示。 */
 	permissionPromptSlug: string | null;

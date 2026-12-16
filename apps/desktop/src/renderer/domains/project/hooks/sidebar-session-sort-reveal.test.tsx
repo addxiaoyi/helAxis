@@ -83,7 +83,7 @@ describe("sidebar keeps the selected session visible across sort changes", () =>
 					onNewSession: noop,
 					onRenameSession: noop,
 					onSelectSession: noop,
-					project: { cwd: CWD, name: "OpenVetta", sessionCount: sessions.length, type: "normal" },
+					project: { cwd: CWD, name: "helAxis", sessionCount: sessions.length, type: "normal" },
 					sessions,
 				}),
 			{ wrapper: storeWrapper(store) },

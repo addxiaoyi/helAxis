@@ -1,6 +1,6 @@
 ---
 title: Theme system overview
-description: Use theme modules to customize Vetta's appearance, components, pages, regions, and runtime effects, and understand the current developer-preview boundary.
+description: Use theme modules to customize helAxis's appearance, components, pages, regions, and runtime effects, and understand the current developer-preview boundary.
 ---
 
 Theme modules can replace more than colors: they can replace host components, register pages, and mount theme runtime logic. Use a theme when you need a coherent experience; for dark mode, color presets, or sidebar styling, use **Settings → Appearance** instead.
@@ -15,7 +15,7 @@ Theme modules can replace more than colors: they can replace host components, re
   <Card title="runtime" description="Headless logic mounted while the theme is active." />
 </Cards>
 
-Themes load through Module Federation. The host provides React, `@vetta-org/theme-sdk`, `@vetta-org/theme-ui`, `@vetta-org/ui`, and `motion/react` as shared singletons. Theme code runs inside the desktop renderer without a permission sandbox and must be treated as trusted code.
+Interface color palettes ship with helAxis. Independent theme modules load through Module Federation. The host provides React, `@vetta-org/theme-sdk`, `@vetta-org/theme-ui`, `@vetta-org/ui`, and `motion/react` as shared singletons. Theme code runs inside the desktop renderer without a permission sandbox and must be treated as trusted code.
 
 ## Where themes are loaded from
 
@@ -23,7 +23,7 @@ At startup the desktop app discovers themes in two places. Each theme is a direc
 
 | Source | Location | Notes |
 | --- | --- | --- |
-| Built-in | The `system-themes` resource directory shipped with the installer | The current release ships no built-in themes. |
+| Built-in modules | The `system-themes` resource directory shipped with the installer | Interface color palettes are separate from theme modules and are available in Appearance settings. |
 | Remote | `~/.vetta/themes/<id>/` | The directory name must equal the `id` in `theme.json`, otherwise the theme is skipped. A built-in theme wins over a remote theme with the same ID. |
 
 A theme with an invalid manifest is skipped with a warning in the main-process log; other themes are unaffected.
@@ -31,7 +31,7 @@ A theme with an invalid manifest is skipped with a warning in the main-process l
 ## Current distribution boundary
 
 <Callout title="Developer preview" type="warn">
-  The theme runtime, remote theme discovery, and the Theme SDK are available, but the released app has no theme store, no theme package installer, and no user-facing UI theme switcher: the "UI theme" section of the Appearance page is gated by a build flag, hidden in release builds, and lists only the default theme. Do not promise users that they can install or switch to third-party themes.
+  Built-in color palettes are available from Appearance settings. Theme modules use the theme runtime, remote discovery, and Theme SDK; the released app has no theme store or theme package installer, and the "UI theme" section still depends on a build flag. Do not promise users that they can install third-party theme modules.
 </Callout>
 
 This differs from [plugins](/plugins/overview/), which have installable `.vettapkg` packages, a permission model, and a user-facing management UI. If you only want to add panels, commands, or tools to the app, build a plugin first.

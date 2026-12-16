@@ -1,6 +1,6 @@
-# Windows 自动更新、R2 发版与排障
+# helAxis Windows 自动更新、自托管对象存储 与自托管发版
 
-本文记录 Vetta Desktop Windows 自动更新从服务端发版迁移到 R2/GitHub Releases 的最终方案、实现细节、完整验证流程，以及开发期间遇到的问题。它是当前 Windows 更新链路的维护手册。
+本文记录 helAxis Desktop Windows 自动更新和自托管发布的实现细节、验证流程与常见排障。
 
 ## 1. 当前结论
 
@@ -9,10 +9,10 @@ Windows 当前采用以下组合：
 - `electron-updater`：检查 `latest.yml`、版本比较、SHA-512 校验、blockmap 差分下载和下载缓存。
 - Inno Setup：首次安装、手动修复安装，以及后台把新版本展开到独立版本目录。
 - 稳定启动器：从版本指针选择当前版本，并在新版本首次启动失败时回退。
-- R2 + Cloudflare 自定义域名：官方版本的静态更新源。
-- GitHub Releases：开源版本可选更新源。
+- 自托管对象存储：发行方配置的更新源，与代码托管仓库地址分离。
+- 通用更新源：发行方通过 `VETTA_UPDATE_URL` 指定自己的 HTTPS 地址（可使用对象存储/CDN）。
 
-更新源是**构建期配置**。客户端不依赖业务 API 保存版本、代理安装包或决定更新地址。同一套代码可以构建为 R2、GitHub Releases 或不带更新源的包。
+更新源是**构建期配置**。客户端不依赖业务 API 保存版本、代理安装包或决定更新地址。发行构建需传入 `VETTA_UPDATE_URL`；本地调试包可以不启用自动更新。
 
 Windows 只需要发布一个 EXE 安装包及其 blockmap，不需要为了自动更新再发布 ZIP。
 
@@ -22,8 +22,8 @@ Windows 只需要发布一个 EXE 安装包及其 blockmap，不需要为了自�
 
 ### 2.1 已实现
 
-- 更新目标源不与 Vetta 平台绑定。
-- R2 与 GitHub Releases 使用相同的客户端更新状态机。
+- 更新目标源由发行方配置，不与业务服务端绑定。
+- 自托管对象存储 Releases 使用相同的客户端更新状态机。
 - Windows 安装与后台更新统一使用 Inno Setup EXE。
 - 后台更新不显示安装向导，不修改卸载注册信息，也不强制关闭正在运行的旧版本。
 - 下载完成后先准备完整的新版本目录，用户点击“更新并重启”时只切换指针并启动新 EXE。
@@ -42,14 +42,12 @@ Windows 只需要发布一个 EXE 安装包及其 blockmap，不需要为了自�
 
 ## 3. 更新源拓扑
 
-| 构建用途 | `VETTA_UPDATE_PROVIDER` | 更新源 | 建议地址 |
+| 构建用途 | `VETTA_UPDATE_PROVIDER` | 更新源 | 配置 |
 |---|---|---|---|
-| 官方稳定版 | `generic` | R2 + Cloudflare CDN | `https://releases.openvetta.com/desktop/stable` |
-| 本地闭环测试 | `generic` | R2 独立前缀 | `https://releases.openvetta.com/desktop/test` |
-| 开源版本 | `github` | 公开 GitHub Releases | 仓库 Release |
-| 未配置 provider | (默认) | R2 + Cloudflare CDN | 使用 stable 默认地址 |
+| stable | `generic` | 发行方 HTTPS feed | 设置 `VETTA_UPDATE_URL` |
+| test | `generic` | 与稳定版隔离的测试 feed | 设置 `VETTA_UPDATE_URL_TEST` |
 
-R2 推荐对象布局：
+如使用 R2，自行选择对象布局及公开 HTTPS 域名：
 
 ```text
 desktop/
@@ -195,24 +193,24 @@ Windows 发布 EXE 的原因：
 
 ### 7.1 环境变量
 
-构建期变量写在已忽略的 `apps/desktop/.env.development`：
+自建测试更新源的构建期变量写在已忽略的 `apps/desktop/.env.development`：
 
 ```dotenv
 VETTA_UPDATE_PROVIDER=generic
-VETTA_UPDATE_URL=https://releases.openvetta.com/desktop/test
+VETTA_UPDATE_URL=https://updates.example.com/desktop/test
 ```
 
-构建脚本默认 `VETTA_BUILD_ENV=development`，`prepare-pack.js` 显式调用 `loadBuildEnv()` 读取 `.env.development`；Shell 中显式设置的变量优先级更高。未设置 `VETTA_UPDATE_PROVIDER` 时默认使用 `generic`，更新地址默认为 `https://releases.openvetta.com/desktop/stable`，因此会生成 `app-update.yml`。打包不支持无更新源配置；`VETTA_UPDATE_PROVIDER=none` 会在构建期直接失败。
+构建脚本默认 `VETTA_BUILD_ENV=development`，`prepare-pack.js` 显式调用 `loadBuildEnv()` 读取 `.env.development`；Shell 中显式设置的变量优先级更高。设置 `VETTA_UPDATE_URL` 会选择 generic 更新源；正式发布配置由发行方环境提供，本地 QA 构建可显式设置 update URL。
 
-直接调用底层发布命令时，发布期变量必须写在 Shell 里：
+直接调用底层 R2 发布命令时，发布期变量必须写在 Shell 里：
 
 ```bash
 export VETTA_R2_ACCOUNT_ID=<account-id>
 export VETTA_R2_ACCESS_KEY_ID=<access-key-id>
 export VETTA_R2_SECRET_ACCESS_KEY=<secret-access-key>
-export VETTA_R2_BUCKET=vetta-releases
+export VETTA_R2_BUCKET=your-release-bucket
 export VETTA_R2_PREFIX=desktop/test
-export VETTA_UPDATE_URL=https://releases.openvetta.com/desktop/test
+export VETTA_UPDATE_URL=https://updates.example.com/desktop/test
 ```
 
 原因：`publish-update-artifacts-r2.mjs` 直接读 `process.env`，不调用 `loadBuildEnv()`；而 `publish:updates:r2` 是 `bun run` 拉起 `node` 子进程，Bun 的 dotenv 自动加载只作用于 Bun 运行时自身的进程，不会传给它 spawn 的 node。凭据缺失时报 `[publish-updates-r2] missing VETTA_R2_ACCOUNT_ID`。
@@ -230,9 +228,9 @@ export VETTA_UPDATE_URL=https://releases.openvetta.com/desktop/test
 VETTA_R2_ACCOUNT_ID=<account-id>
 VETTA_R2_ACCESS_KEY_ID=<access-key-id>
 VETTA_R2_SECRET_ACCESS_KEY=<secret-access-key>
-VETTA_R2_BUCKET=vetta-releases
+VETTA_R2_BUCKET=your-release-bucket
 VETTA_R2_PREFIX=desktop/test
-VETTA_UPDATE_URL=https://releases.openvetta.com/desktop/test
+VETTA_UPDATE_URL=https://updates.example.com/desktop/test
 ```
 
 R2 Token 只授予目标 Bucket 的对象读写权限。凭据只供发布脚本访问 R2 S3 API，不会写入桌面安装包；安装包只包含公开更新 URL。
@@ -367,8 +365,8 @@ CDN 命中可减少 R2 Class B 读取；回源未命中仍会产生 R2 操作。
 差分下载要求自定义域名对 EXE 支持标准字节范围请求。应返回 `206 Partial Content` 和正确的 `Content-Range`。
 
 ```powershell
-curl.exe -I "https://releases.openvetta.com/desktop/test/Vetta-<version>-win-x64.exe"
-curl.exe -r 0-1023 -o NUL -D - "https://releases.openvetta.com/desktop/test/Vetta-<version>-win-x64.exe"
+curl.exe -I "https://updates.example.com/desktop/test/Vetta-<version>-win-x64.exe"
+curl.exe -r 0-1023 -o NUL -D - "https://updates.example.com/desktop/test/Vetta-<version>-win-x64.exe"
 ```
 
 第二条响应应为 206。当前 `generic` provider 设置了 `useMultipleRangeRequest=true`：electron-updater 先把相邻变化块合并为下载区间，再把最多 1000 个差分任务中的远程区间放进一个 multipart Range 请求，避免跨地域链路逐个串行请求。
@@ -376,7 +374,7 @@ curl.exe -r 0-1023 -o NUL -D - "https://releases.openvetta.com/desktop/test/Vett
 还必须验证多区间响应：
 
 ```powershell
-curl.exe -H "Range: bytes=0-9,100-109" -o NUL -D - "https://releases.openvetta.com/desktop/test/Vetta-<version>-win-x64.exe"
+curl.exe -H "Range: bytes=0-9,100-109" -o NUL -D - "https://updates.example.com/desktop/test/Vetta-<version>-win-x64.exe"
 ```
 
 响应必须是 `206 Partial Content`，且 `Content-Type` 包含 `multipart/byteranges; boundary=...`。只支持单区间 206 不足以启用 multipart Range。
@@ -392,15 +390,15 @@ curl.exe -H "Range: bytes=0-9,100-109" -o NUL -D - "https://releases.openvetta.c
 - 修改缓存规则后，用带查询参数和不带查询参数的 URL 都验证一次。
 - R2 前缀与公开 URL path 必须完全相同，例如都为 `desktop/test`。
 
-## 9. 正式发版与 GitHub Releases
+## 9. 正式发版与 自托管对象存储
 
-### 9.1 R2 stable
+### 9.1 自建 generic 更新源
 
 正式版本以 `apps/desktop/package.json` 为版本真源，不使用 `VETTA_DESKTOP_BUILD_VERSION` 覆盖。配置：
 
 ```text
 VETTA_UPDATE_PROVIDER=generic
-VETTA_UPDATE_URL=https://releases.openvetta.com/desktop/stable
+VETTA_UPDATE_URL=https://updates.example.com/desktop/stable
 VETTA_R2_PREFIX=desktop/stable
 ```
 
@@ -408,30 +406,31 @@ VETTA_R2_PREFIX=desktop/stable
 
 test 与 stable 是两个独立版本序列：`VETTA_DESKTOP_BUILD_VERSION` 只用于 test 客户端之间的版本比较，不决定正式版从哪个数字开始。正式版只要求高于 stable 通道已经发布的版本，并始终与 `apps/desktop/package.json` 一致。
 
-### 9.2 GitHub Releases
+### 9.2 发布方 R2 对象存储
 
-开源包构建配置：
+安装包和更新清单使用发行方对象存储；客户端读取公开 HTTPS `generic` feed，不访问 GitHub Release：
 
-```text
-VETTA_UPDATE_PROVIDER=github
-VETTA_UPDATE_GITHUB_OWNER=<owner>
-VETTA_UPDATE_GITHUB_REPO=<repository>
+```dotenv
+VETTA_UPDATE_PROVIDER=generic
+VETTA_UPDATE_URL=https://updates.example.com/desktop/stable
+VETTA_R2_BUCKET=your-release-bucket
+VETTA_R2_PREFIX=desktop/stable
 ```
 
-公开 Release 的客户端读取不需要 GitHub Token。桌面端使用标准 `v<version>` tag；tag 属于 desktop 发版，不应使用 coding-agent 专用 tag 语义。
+R2 由 AWS S3 API 上传、经发行方域名为客户端提供公开静态文件。R2 访问凭据只放 CI Secrets，绝不进入应用包。
 
 `workflow_dispatch` 的工作流定义必须存在于 GitHub 默认分支，执行时可以选择其它分支。`push.tags: v*` 则由 tag 触发。
 
 ### 9.3 Action 发布边界
 
-- `workflow_dispatch` 只构建、校验并保留三平台 Artifact，不上传 R2，也不创建 GitHub Release；因此可以在启用 CI 后用它做正式发布前演练。Run workflow 表单可覆盖本次构建的非机密变量；未填则用 `desktop-production` Environment / 仓库 Variables。解析结果写在 job summary。
+- build-only `workflow_dispatch` 把校验后的三平台 Artifact 保存在有仓库权限访问控制、30 天过期的 Actions artifact 中；它不发布用户可下载的文件。表单可覆盖非机密变量，未填则使用对应 Environment / 仓库 Variables。
 - 只有 `v<apps/desktop/package.json version>` tag 才进入发布 Job。tag 发版忽略表单，只吃 Environment / 仓库 Variables，避免过期 UI 状态改写生产。
 - 其它同样使用标准 `v*` 命名的仓库 tag 只运行一个轻量 scope Job；版本不等于 desktop package 时直接跳过三平台构建，不消耗打包 runner。
 - Windows Inno 完整安装校验在 Windows build Job 内完成；Linux 汇总发布 Job 不再尝试执行 Windows 安装器。
 - macOS 凭据完全未配置时允许生成未签名包；只配置一部分时失败；凭据齐全时强制校验签名、公证和 Gatekeeper。
-- R2/GitHub 发布共用 `desktop-production` environment 和串行并发组，避免两个任务同时覆盖发布状态。
+- R2 正式发布共用 `desktop-production` Environment 和串行并发组，避免两个任务同时覆盖发布状态。
 - R2 上传前读取线上 `latest*.yml`，拒绝把任一平台清单降到更低版本。
-- 已公开的 GitHub Release 不允许 CI 覆盖；失败任务只能继续上传仍处于 draft 的 Release。
+- GitHub Releases 不参与安装包、Android APK、发布图片或 updater metadata 分发。
 
 Actions 可以在不发版时保持仓库级关闭。准备启用时，应先在 GitHub 默认分支放入当前工作流，再配置 `desktop-production` environment 的审核/分支策略；启用后先手动运行一次只构建演练，最后才创建正式 tag。
 
@@ -543,7 +542,7 @@ ready 弹窗只会在以下三项同时存在后出现：
 依次检查：
 
 1. 新版本是否严格高于客户端版本。
-2. 客户端安装包内 `app-update.yml` 是否指向 test，而不是 stable/GitHub。
+2. 客户端安装包内 `app-update.yml` 是否指向 test，而不是 stable feed。
 3. `VETTA_UPDATE_URL` path 是否与 `VETTA_R2_PREFIX` 一致。
 4. 公网 `latest.yml` 是否已经是新版本。
 5. Cloudflare 是否缓存了旧 `latest.yml`。
@@ -723,8 +722,8 @@ install failed
 | `apps/desktop/scripts/build-inno-installer.mjs` | 构建 EXE、blockmap、files manifest 和 `latest.yml` |
 | `apps/desktop/scripts/verify-inno-update.mjs` | 发布前临时安装与全文件预检 |
 | `apps/desktop/scripts/publish-update-artifacts-r2.mjs` | R2 原子发布、缓存头、幂等校验和公开可读验证 |
-| `apps/desktop/scripts/resolve-update-publish-config.mjs` | generic/GitHub 构建期 provider 配置与 stable 默认值 |
+| `apps/desktop/scripts/resolve-update-publish-config.mjs` | generic HTTPS 构建期 provider 配置 |
 | `scripts/release-windows.mjs` | Windows test/stable 频道校验、构建、Inno 预检与 R2 发布编排 |
-| `.github/workflows/desktop-release.yml` | 三平台构建及 R2/GitHub Release 发布编排 |
+| `.github/workflows/desktop-release.yml` | 三平台构建及 自托管对象存储 Release 发布编排 |
 
 修改更新链路时，必须同步检查状态机、安装器、稳定启动器、构建产物、R2 发布和真实旧版升级六个层面；仅让其中一个层面的测试通过不足以证明更新可用。

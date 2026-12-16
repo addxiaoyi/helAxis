@@ -78,13 +78,13 @@ test("the version directory carries the updater config every Windows package is 
 	try {
 		const publishConfig = resolveUpdatePublishConfig({
 			VETTA_UPDATE_PROVIDER: "generic",
-			VETTA_UPDATE_URL: "https://releases.openvetta.com/desktop/test",
+			VETTA_UPDATE_URL: "https://updates.helaxis.invalid/desktop/test",
 		});
 		await applyWindowsVersionLayout(createPackContext(directory, [publishConfig]), launcherPath);
 
 		const config = await readFile(join(directory, "versions", "1.2.3", "resources", "app-update.yml"), "utf8");
 		assert.match(config, /provider: generic/);
-		assert.match(config, /url: https:\/\/releases\.openvetta\.com\/desktop\/test/);
+		assert.match(config, /url: https:\/\/updates\.helaxis\.invalid\/desktop\/test/);
 		assert.match(config, /useMultipleRangeRequest: true/);
 		assert.match(config, /updaterCacheDirName: vetta-updater/);
 	} finally {

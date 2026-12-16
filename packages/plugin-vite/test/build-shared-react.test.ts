@@ -9,12 +9,12 @@ import { vettaPluginFederation } from "../src/index.js";
 const temporaryDirectories: string[] = [];
 const originalFederationTestOverride = process.env.MFE_VITE_NO_TEST_ENV_CHECK;
 const contentCreationRequire = createRequire(
-	fileURLToPath(new URL("../../presets/content-creation/package.json", import.meta.url)),
+	fileURLToPath(new URL("../../plugins/presets/content-creation/package.json", import.meta.url)),
 );
 const xyflowRequire = createRequire(contentCreationRequire.resolve("@xyflow/react/package.json"));
 const zustandRequire = createRequire(xyflowRequire.resolve("zustand/package.json"));
 const pluginSdkRoot = fileURLToPath(new URL("../../plugin-sdk", import.meta.url));
-const vettaUiRoot = fileURLToPath(new URL("../../../ui", import.meta.url));
+const vettaUiRoot = fileURLToPath(new URL("../../ui", import.meta.url));
 
 beforeEach(() => {
 	process.env.MFE_VITE_NO_TEST_ENV_CHECK = "true";

@@ -794,7 +794,7 @@ describe("DesktopRuntimeBackendPool", () => {
 		expect(dispose).toHaveBeenCalledTimes(1);
 	});
 
-	describe("没有可用模型时(openvetta/open-vetta#91)", () => {
+	describe("没有可用模型时(addxiaoyi/helvetta#91)", () => {
 		async function createSavedSession(cwd: string): Promise<string> {
 			const pool = createPool();
 			const runtime = new RuntimeHost({ sessionBackend: pool, getDefaultExecutionMode: () => "full-access" });

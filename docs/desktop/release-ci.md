@@ -2,34 +2,27 @@
 
 实现入口：[desktop-release.yml](../../.github/workflows/desktop-release.yml)。
 
-## 各平台构建完即发布安装包，全部成功后自动上线更新清单
+稳定版和测试版分别使用 `desktop-production` 与 `desktop-test` Environment。请在两个 Environment 中都配置
+`VETTA_HOMEPAGE_URL` 和 `VETTA_MAINTAINER_EMAIL`，为 Linux 安装包提供发行方官网和联系邮箱。
+不配置时 Linux 发行构建会报错，而不会将源代码仓库地址写入包元数据。
+
+## 各平台构建与自有对象存储发布
 
 流水线先执行 `prepare` → `quality`，再并行构建 `build <platform>` 与正式渠道的 `android`。
-桌面全部平台成功后执行 `promote`；Android 独立发布，不参与桌面更新清单上线的门禁。每个桌面平台构建成功后在同一个任务里：
+GitHub Releases 不参与产品分发；正式桌面安装包和 Android APK 上传到发行方配置的 R2 bucket，客户端通过发行方的 HTTPS 更新源安装更新。build-only 的手动构建上传权限受仓库控制、30 天自动删除的 Actions artifact。桌面全部平台成功后执行 `promote`；Android 独立发布，不参与桌面更新清单上线的门禁。每个桌面平台构建成功后在同一个任务里：
 
 1. 校验更新清单与安装包（`verify-update-artifacts`，macOS 含签名与公证）；Windows 的校验会真实安装一遍，发版跳过。
-2. 上传 Actions 制品 `desktop-<platform>`（安装包、blockmap 与 `latest*.yml`，保留 30 天）。
-3. R2 目标：安装包与 blockmap 上传到 `<prefix>/`（如 `desktop/stable/`），更新清单只上传到
+2. build-only 运行将安装包、blockmap 与 `latest*.yml` 上传到 `desktop-<platform>` 私有 Actions artifact（保留 30 天）。正式发布不创建 Actions 下载副本。
+3. 正式发布：安装包与 blockmap 上传到 `<prefix>/`（如 `desktop/stable/`），更新清单只上传到
    `<prefix>/pending/<版本>/`。安装包按版本命名、不会被已安装的客户端读到，所以可以先传。
-4. 非 test 渠道：第一个完成的平台创建 GitHub Release（正文取发布说明），其余平台追加安装包与 blockmap；
-   不上传 `latest*.yml`。
 
-因此不再等四个平台全部完成才开始发布，Release 页面会随各平台完成逐步补齐，刚创建时只有先完成的平台的安装包。
+全部平台上传到用户 feed 之前，客户端仍读取旧版本的 metadata；GitHub Actions artifact 只供已获仓库权限的维护者临时排查，不作为公开下载页。
 
 R2 目标在**全部平台构建成功后**由 `promote` 任务自动调用 desktop-promote 上线清单，用户从这时开始收到新版本：
 
 - 任一平台失败时 `promote` 跳过，线上清单保持旧版本；修好后在原运行里 **Re-run failed jobs**，
   失败的平台和 `promote` 会一起重跑。也可以先手动运行 desktop-promote，只上线已经成功的平台。
 - 手动发版（`workflow_dispatch`）可取消勾选 `auto_promote`，构建完只暂存清单，之后再手动上线。
-- 发布目标为 `github` 时没有 R2 暂存目录，也不经过 `promote`：全部平台成功后由 `publish-github-metadata` 合并 macOS 清单，
-  并把 `latest*.yml` 上传到 `v<版本>` 的 Release。清单在安装包之后上传，之前 Release 里没有清单，客户端读不到半成品。
-
-### 从商业版（R2）迁移到开源版（GitHub）
-
-构建内置的更新源固定为 GitHub Release，与发布目标无关（ADR-0156 后不再有读 R2 的商业版）。
-仍读 R2 的旧商业版客户端需要一个过渡版本：把 `VETTA_RELEASE_TARGET` 设为 `r2` 发布，
-构建内置的是 GitHub 更新源，清单仍走 R2 的 pending → promote，老用户装上它之后更新就走 GitHub。
-之后把 `VETTA_RELEASE_TARGET` 改回 `github`。仍在 R2 旧版本的用户升级前，不要下线 R2 的 `latest*.yml`。
 
 ### 上线更新清单：desktop-promote
 
@@ -48,27 +41,23 @@ R2 目标在**全部平台构建成功后**由 `promote` 任务自动调用 desk
 2. 核对每份清单的版本号，以及清单引用的每个安装包都已在 `<prefix>/`，且 sha512 与大小和上传时记录的一致。
 3. 拒绝让线上清单降级（线上已是更高版本时失败）。
 4. 上传到 `<prefix>/`，并通过公网地址复核清单与安装包可访问；CDN 有 60 秒缓存，复核会自动重试。
-5. 非 test 渠道把同一份清单附到 `v<版本>` 的 GitHub Release。
-
 有 R2 凭据时也可以在本地执行同一脚本：先设置 `VETTA_R2_ACCOUNT_ID`、`VETTA_R2_ACCESS_KEY_ID`、
 `VETTA_R2_SECRET_ACCESS_KEY`、`VETTA_R2_BUCKET`、`VETTA_R2_PREFIX`、`VETTA_UPDATE_URL`，再运行
 `bun run --cwd apps/desktop promote:updates:r2 -- --version <版本> [--platforms mac] [--dry-run]`。
-
-发布目标为 `github` 的构建，清单由 `publish-github-metadata` 上传；它失败时在原运行里重跑失败的任务即可。
 
 ## 同期 Android APK
 
 正式桌面发版（匹配桌面版本的 `v*` tag，或会发布的非 test 手动发版）会从同一提交构建 Android Release APK。
 运行 Android host tests 后，核对 APK 的应用 ID、Release 构建类型及 Android 自己的版本名与版本代码，并使用 `apksigner` 验证签名。
 只构建 `gradle.properties` 中 `vettaAndroidAbi=arm64-v8a` 指定的 64 位 ARM APK，
-以 `Vetta-arm64-v8a.apk` 上传到同一个 GitHub Release，文件名不附桌面版本或 `android`。
-APK 只包含 arm64-v8a 原生库，同时保留 30 天的 Actions 制品 `apk`。本地 Debug 构建保持原有通用 APK；
+以 `Vetta-<桌面版本>-<Android 版本>-arm64-v8a.apk` 上传到 R2 bucket 的 `android/` 前缀。
+APK 只包含 arm64-v8a 原生库；有仓库权限的维护者可在 Actions 中下载保留 30 天的 `apk` 构建 artifact。本地 Debug 构建保持原有通用 APK；
 本地需复现发布构建时使用 `./gradlew --no-daemon -PvettaSplitApks=true :androidApp:assembleRelease`。
-R2 桌面发布也会上传 APK 到 GitHub；APK 不进入桌面更新清单或 R2 安装包目录。test 渠道与不发布的手动构建不运行此任务。
+APK 不进入桌面更新清单。test 渠道与不发布的手动构建不执行 R2 APK 发布。
 
 ### 首次配置固定签名
 
-在 GitHub 的 `desktop-production` Environment 中配置以下 Secrets（也可使用同名仓库 Secrets）：
+在发布工作流使用的 CI Environment 中配置签名 Secrets：
 
 | Secret | 内容 |
 | --- | --- |
@@ -88,8 +77,8 @@ Android 的 `versionName` 与 `versionCode` 独立维护在
 应用 ID 保持 `org.vetta.android`。先前安装的本地 Debug APK 使用另一把签名密钥，第一次换装正式包需要先卸载 Debug 版，
 会清除手机本地的配对和缓存；此后的正式版本可直接覆盖升级。
 
-Android 任务失败不影响已成功的桌面平台发布或桌面更新清单上线。补齐配置后在原运行中重跑失败任务即可，
-同一桌面 Release 中的 APK 会覆盖同名附件；Android 也可能先完成并创建 Release，页面会随着桌面平台完成继续补齐。
+Android 任务失败不影响已成功的桌面平台发布或桌面更新清单上线。补齐配置后在原运行中重跑失败任务即可；
+APK 以桌面版本和 Android 版本生成独立文件名，不会覆盖其他版本的安装包。
 
 ## 哪一步失败，就重跑哪一步
 
@@ -102,8 +91,8 @@ Android 任务失败不影响已成功的桌面平台发布或桌面更新清单
 | `build <platform>` | 重做该平台的构建与上传；已经成功的平台不重打 |
 | `android` | 重跑 Android 测试、签名构建与 APK 上传；已成功的桌面平台不重打 |
 
-构建矩阵关闭 fail-fast，一个平台失败不影响其他平台发布。重跑时 R2 上内容相同的安装包会跳过，
-内容不同则拒绝覆盖；pending 清单与 GitHub Release 的同名文件直接覆盖。
+构建矩阵关闭 fail-fast，一个平台失败不影响其他平台发布。重跑时 R2 上内容相同的版本化安装包会跳过，
+内容不同则拒绝覆盖；pending 清单以同版本清单更新。
 单个平台内部的编译和各安装格式生成是一个构建任务，尚不支持单个安装格式续做。
 
 发布流水线不单独跑平台验收（安装包实装、Windows 补充格式解包、packaged E2E）：
@@ -122,11 +111,11 @@ Android 任务失败不影响已成功的桌面平台发布或桌面更新清单
 曾经的下载缓存（ADR-0120）在 Windows 和 macOS 上得不偿失：约 700 MB 的 Bun 缓存下载只要几秒，
 解压却要 2.5～4 分钟，而直接安装只需半分钟左右；默认分支预热还额外占用四种 runner。
 
-Windows 命令沙盒不在本仓库编译：`openvetta/codex` 的 `vetta/windows-sandbox` 分支由
+Windows 命令沙盒不在本仓库编译：当前仓库所属 owner 的 `codex` 仓库（`${{ github.repository_owner }}/codex`）的 `vetta/windows-sandbox` 分支由
 `vetta-windows-sandbox` 工作流测试、编译并在推送 `vetta-sandbox-v*` tag 时发布 Release。
 [prepare-windows-sandbox](../../.github/actions/prepare-windows-sandbox/action.yml) 只下载固定 tag 的压缩包，
 校验压缩包 SHA-256、manifest 中的源码提交与各二进制哈希，再运行能力探测。升级沙盒时先在
-`openvetta/codex` 打新 tag，再同时更新 action 里的 tag、源码提交和压缩包 SHA-256。
+`codex` 仓库打新 tag，再同时更新 action 里的 tag、源码提交和压缩包 SHA-256。
 
 正式 workspace 构建继续 `--force`，不启用 Turbo Remote Cache，不跨版本复用签名产物。
 

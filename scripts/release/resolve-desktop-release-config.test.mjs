@@ -3,8 +3,8 @@ import {
 	firstExplicit,
 	replaceLastPathSegment,
 	resolveDesktopReleaseConfig,
-	toGithubEnv,
-	toGithubOutput,
+	toWorkflowEnv,
+	toWorkflowOutput,
 } from "./resolve-desktop-release-config.mjs";
 
 describe("firstExplicit", () => {
@@ -30,211 +30,137 @@ describe("replaceLastPathSegment", () => {
 });
 
 describe("resolveDesktopReleaseConfig", () => {
-	it("defaults a fork-style tag run to GitHub Releases", () => {
-		expect(resolveDesktopReleaseConfig({ eventName: "push", refType: "tag", vars: {} })).toMatchObject({
-			channel: "default",
-			marketplaceRepository: "",
-			marketplaceRef: "",
-			releaseTarget: "github",
-			shouldPublish: true,
-			updateProvider: "github",
+	it("defaults a fork tag to self-hosted object storage", () => {
+		const config = resolveDesktopReleaseConfig({
+			eventName: "push",
+			refType: "tag",
+			vars: { VETTA_R2_BUCKET: "release-bucket", VETTA_UPDATE_URL: "https://updates.example.com/desktop/stable" },
 		});
-		expect(toGithubEnv(resolveDesktopReleaseConfig({ eventName: "push", refType: "tag", vars: {} }))).not.toContain(
-			"VETTA_OPEN_MARKETPLACE_REF=",
+
+		expect(config).toMatchObject({
+			channel: "default",
+			r2Bucket: "release-bucket",
+			shouldPublish: true,
+			updateProvider: "generic",
+			updateUrl: "https://updates.example.com/desktop/stable",
+		});
+	});
+
+	it("uses only Environment and repository variables on a tag", () => {
+		const config = resolveDesktopReleaseConfig({
+			eventName: "push",
+				inputs: { channel: "test", update_url: "https://updates.example.com/desktop/test" },
+			vars: {
+				VETTA_RELEASE_CHANNEL: "stable",
+				VETTA_R2_BUCKET: "release-bucket",
+				VETTA_R2_PREFIX: "desktop/stable",
+				VETTA_UPDATE_URL: "https://updates.example.com/desktop/stable",
+			},
+		});
+
+		expect(config).toMatchObject({
+			channel: "stable",
+			shouldPublish: true,
+			updateProvider: "generic",
+			updateUrl: "https://updates.example.com/desktop/stable",
+		});
+	});
+
+	it("lets workflow dispatch inputs override configuration variables", () => {
+		const config = resolveDesktopReleaseConfig({
+			eventName: "workflow_dispatch",
+				inputs: {
+				channel: "test",
+				update_url: "https://test.example.com/desktop/stable",
+				r2_prefix: "desktop/stable",
+			},
+			vars: {
+				VETTA_RELEASE_CHANNEL: "stable",
+				VETTA_R2_BUCKET: "release-bucket",
+				VETTA_R2_PREFIX: "desktop/stable",
+				VETTA_UPDATE_URL: "https://updates.example.com/desktop/stable",
+			},
+		});
+
+		expect(config.channel).toBe("test");
+		expect(config.updateUrl).toBe("https://test.example.com/desktop/stable");
+		expect(config.r2Prefix).toBe("desktop/test");
+	});
+
+	it("marks only tag pushes and explicit stable or test dispatches for publication", () => {
+		expect(resolveDesktopReleaseConfig({ eventName: "workflow_dispatch", inputs: { channel: "stable" } })).toMatchObject({
+			shouldPublish: true,
+		});
+		expect(resolveDesktopReleaseConfig({ eventName: "workflow_dispatch", inputs: { channel: "test" } })).toMatchObject({
+			shouldPublish: true,
+		});
+		expect(resolveDesktopReleaseConfig({ eventName: "workflow_dispatch", inputs: { channel: "default" } })).toMatchObject({
+			shouldPublish: false,
+		});
+		expect(resolveDesktopReleaseConfig({ eventName: "push", refType: "branch", vars: {} })).toMatchObject({
+			shouldPublish: false,
+		});
+	});
+
+	it("rejects invalid channels and version overrides", () => {
+		expect(() => resolveDesktopReleaseConfig({ inputs: { channel: "nightly" } })).toThrow(/channel must be/);
+		expect(() => resolveDesktopReleaseConfig({ inputs: { channel: "stable", build_version: "0.5.47" } })).toThrow(
+			/only allowed for the test channel/,
+		);
+		expect(() => resolveDesktopReleaseConfig({ inputs: { channel: "test", build_version: "0.5" } })).toThrow(
+			/semantic desktop version/,
+		);
+		expect(() => resolveDesktopReleaseConfig({ eventName: "push", vars: { VETTA_RELEASE_CHANNEL: "test" } })).toThrow(
+			/only available through workflow_dispatch/,
 		);
 	});
 
-	it("passes the selected marketplace ref through release outputs and build environment", () => {
-		const fromVars = resolveDesktopReleaseConfig({
-			eventName: "push",
-			refType: "tag",
-			vars: { VETTA_OPEN_MARKETPLACE_REF: "marketplace-v3" },
-		});
-		expect(fromVars.marketplaceRef).toBe("marketplace-v3");
-		expect(toGithubOutput(fromVars)).toContain("marketplace_ref=marketplace-v3");
-		expect(toGithubEnv(fromVars)).toContain("VETTA_OPEN_MARKETPLACE_REF=marketplace-v3");
-		expect(resolveDesktopReleaseConfig({
-			vars: { VETTA_OPEN_MARKETPLACE_REF: "main" },
-			inputs: { marketplace_ref: "marketplace-v3" },
-		}).marketplaceRef).toBe("marketplace-v3");
-		expect(resolveDesktopReleaseConfig({
-			eventName: "push",
-			vars: { VETTA_OPEN_MARKETPLACE_REF: "main" },
-			inputs: { marketplace_ref: "marketplace-v3" },
-		}).marketplaceRef).toBe("main");
-	});
-
-	it.each(["github", "r2"])("uses only explicit marketplace configuration for %s releases", (releaseTarget) => {
-		const vars = { VETTA_RELEASE_TARGET: releaseTarget };
-		expect(resolveDesktopReleaseConfig({ vars }).marketplaceRepository).toBe("");
-		const configured = { ...vars, VETTA_OPEN_MARKETPLACE_REPOSITORY: "example/catalog" };
-		const fromVars = resolveDesktopReleaseConfig({ vars: configured });
-		expect(fromVars.marketplaceRepository).toBe("example/catalog");
-		expect(toGithubEnv(fromVars)).toContain("VETTA_OPEN_MARKETPLACE_REPOSITORY=example/catalog");
-		expect(resolveDesktopReleaseConfig({
-			vars: configured,
-			inputs: { marketplace_repository: "example/override" },
-		}).marketplaceRepository).toBe("example/override");
-		expect(resolveDesktopReleaseConfig({
-			eventName: "push",
-			vars: configured,
-			inputs: { marketplace_repository: "example/ignored" },
-		}).marketplaceRepository).toBe("example/catalog");
-	});
-
-	it("uses Environment/repo vars on a tag and ignores leftover form inputs", () => {
+	it("prefers dedicated test feed and prefix variables", () => {
 		const config = resolveDesktopReleaseConfig({
-			eventName: "push",
+			eventName: "workflow_dispatch",
 			inputs: { channel: "test" },
 			vars: {
-				VETTA_RELEASE_TARGET: "r2",
-				VETTA_UPDATE_URL: "https://releases.example.com/desktop/stable",
+				VETTA_R2_BUCKET: "release-bucket",
+				VETTA_R2_PREFIX: "desktop/stable",
+				VETTA_R2_PREFIX_TEST: "desktop/candidates",
+				VETTA_UPDATE_URL: "https://updates.example.com/desktop/stable",
+				VETTA_UPDATE_URL_TEST: "https://test.example.com/desktop/candidates",
 			},
 		});
-		expect(config).toMatchObject({
-			channel: "default",
-			releaseTarget: "r2",
-			updateProvider: "github",
-			updateUrl: "https://releases.example.com/desktop/stable",
-		});
+
+		expect(config.updateUrl).toBe("https://test.example.com/desktop/candidates");
+		expect(config.r2Prefix).toBe("desktop/candidates");
 	});
 
-	it("lets workflow_dispatch inputs override vars", () => {
+	it("requires a bucket and feed before publishing", () => {
+		expect(() => resolveDesktopReleaseConfig({ eventName: "push", refType: "tag" })).toThrow(/VETTA_R2_BUCKET/);
+		expect(() => resolveDesktopReleaseConfig({
+			eventName: "push",
+			refType: "tag",
+			vars: { VETTA_R2_BUCKET: "release-bucket" },
+		})).toThrow(/VETTA_UPDATE_URL/);
+	});
+
+	it("forwards only configured values to workflow environments", () => {
 		const config = resolveDesktopReleaseConfig({
 			eventName: "workflow_dispatch",
 			inputs: {
 				channel: "test",
-				release_target: "r2",
+				build_version: "0.5.47",
+				notes: "candidate build",
 			},
 			vars: {
-				VETTA_R2_PREFIX: "desktop/stable",
-				VETTA_UPDATE_URL: "https://releases.example.com/desktop/stable",
+				VETTA_R2_BUCKET: "release-bucket",
+				VETTA_R2_PREFIX: "desktop/test",
+				VETTA_UPDATE_URL: "https://updates.example.com/desktop/test",
 			},
 		});
-		expect(config.channel).toBe("test");
-		expect(config.updateUrl).toBe("https://releases.example.com/desktop/test");
-		expect(config.r2Prefix).toBe("desktop/test");
-	});
 
-	it("marks only explicit stable/test dispatches and matching tags for publication", () => {
-		expect(
-			resolveDesktopReleaseConfig({
-				eventName: "workflow_dispatch",
-				inputs: { channel: "stable" },
-			}),
-		).toMatchObject({ shouldPublish: true });
-		expect(
-			resolveDesktopReleaseConfig({
-				eventName: "workflow_dispatch",
-				inputs: { channel: "default" },
-			}),
-		).toMatchObject({ shouldPublish: false });
-		expect(
-			resolveDesktopReleaseConfig({
-				eventName: "push",
-				refType: "branch",
-				vars: {},
-			}),
-		).toMatchObject({ shouldPublish: false });
-	});
-
-	it("prefers dedicated test vars over last-segment rewrite", () => {
-		const config = resolveDesktopReleaseConfig({
-			eventName: "workflow_dispatch",
-			inputs: { channel: "test", release_target: "r2" },
-			vars: {
-				VETTA_R2_PREFIX: "desktop/stable",
-				VETTA_R2_PREFIX_TEST: "desktop/nightly",
-				VETTA_UPDATE_URL: "https://releases.example.com/desktop/stable",
-				VETTA_UPDATE_URL_TEST: "https://releases.example.com/desktop/nightly",
-			},
-		});
-		expect(config.updateUrl).toBe("https://releases.example.com/desktop/nightly");
-		expect(config.r2Prefix).toBe("desktop/nightly");
-	});
-
-	it("allows an explicit monotonic test build version only on the test channel", () => {
-		const config = resolveDesktopReleaseConfig({
-			eventName: "workflow_dispatch",
-			inputs: { channel: "test", build_version: "0.5.47", release_target: "r2" },
-			vars: {},
-		});
-		expect(config.buildVersion).toBe("0.5.47");
-		expect(toGithubEnv(config)).toContain("VETTA_DESKTOP_BUILD_VERSION=0.5.47");
-		expect(toGithubEnv(config)).toContain("VETTA_RELEASE_PUBLISH=true");
-		expect(toGithubOutput(config)).toContain("build_version=0.5.47");
-	});
-
-	it("rejects a test build version on stable or with an invalid version", () => {
-		expect(() =>
-			resolveDesktopReleaseConfig({
-				eventName: "workflow_dispatch",
-				inputs: { channel: "stable", build_version: "0.5.47" },
-			}),
-		).toThrow(/only allowed for the test channel/);
-		expect(() =>
-			resolveDesktopReleaseConfig({
-				eventName: "workflow_dispatch",
-				inputs: { channel: "test", build_version: "0.5", release_target: "r2" },
-			}),
-		).toThrow(/semantic desktop version/);
-		expect(() =>
-			resolveDesktopReleaseConfig({
-				eventName: "workflow_dispatch",
-				inputs: { channel: "test", release_target: "github" },
-			}),
-		).toThrow(/test channel must publish to R2/);
-		expect(() =>
-			resolveDesktopReleaseConfig({
-				eventName: "push",
-				vars: {
-					VETTA_RELEASE_CHANNEL: "test",
-					VETTA_RELEASE_TARGET: "r2",
-				},
-			}),
-		).toThrow(/only available through workflow_dispatch/);
-	});
-
-	it("publishes to R2 while embedding the GitHub update source", () => {
-		const config = resolveDesktopReleaseConfig({
-			eventName: "workflow_dispatch",
-			inputs: { release_target: "r2" },
-			vars: {
-				VETTA_R2_PREFIX: "desktop/stable",
-				VETTA_UPDATE_URL: "https://releases.example.com/desktop/stable",
-			},
-		});
-		expect(config).toMatchObject({
-			releaseTarget: "r2",
-			updateProvider: "github",
-			updateUrl: "https://releases.example.com/desktop/stable",
-		});
-	});
-
-	it("omits empty optional keys from GITHUB_ENV", () => {
-		const env = toGithubEnv(
-			resolveDesktopReleaseConfig({
-				eventName: "workflow_dispatch",
-				inputs: { release_target: "r2" },
-				vars: {
-					VETTA_UPDATE_URL: "https://releases.example.com/desktop/stable",
-				},
-			}),
-		);
-		expect(env).toContain("VETTA_UPDATE_PROVIDER=github");
-		expect(env).toContain("VETTA_UPDATE_URL=https://releases.example.com/desktop/stable");
-		expect(env).not.toContain("VETTA_TENANT=");
-	});
-
-	it("writes GitHub output lines for the workflow", () => {
-		const output = toGithubOutput(
-			resolveDesktopReleaseConfig({
-				eventName: "workflow_dispatch",
-				inputs: { release_target: "github", notes: "rehearsal" },
-			}),
-		);
-		expect(output).toContain("release_target=github");
-		expect(output).toContain("notes=rehearsal");
-		expect(output).toContain("update_provider=github");
+		expect(toWorkflowEnv(config)).toContain("VETTA_UPDATE_PROVIDER=generic");
+		expect(toWorkflowEnv(config)).toContain("VETTA_UPDATE_URL=https://updates.example.com/desktop/test");
+		expect(toWorkflowEnv(config)).toContain("VETTA_DESKTOP_BUILD_VERSION=0.5.47");
+		expect(toWorkflowOutput(config)).toContain("should_publish=true");
+		expect(toWorkflowOutput(config)).toContain("notes=candidate build");
+		expect(toWorkflowEnv(config)).not.toContain("VETTA_OPEN_MARKETPLACE_REPOSITORY=");
 	});
 });

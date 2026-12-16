@@ -9,7 +9,6 @@ import {
 	enrichModelsFromCatalog,
 	fetchModelsDevCatalog,
 	getCachedModelsDevCatalog,
-	isCatalogFresh,
 	type ModelsDevCatalog,
 	rememberModelsDevCatalog,
 	writeModelsDevCatalogCache,
@@ -45,16 +44,8 @@ export interface PresetProvidersResult {
 	catalogFetchedAt?: string;
 }
 
-/**
- * 预设服务商目录。模型清单来自 models.dev(公开、免 key),让用户填 key 前就能看到
- * 各家有什么、多少钱;拉不到目录则模型为空——不内置任何会腐烂的默认清单。
- *
- * **只读缓存,绝不在这里等网络**:设置页每次打开都会调它,让 UI 干等一次 3MB 下载
- * (目录不可达时还要等满超时)是不可接受的。缓存过期时在后台刷新,拉到了广播给渲染层。
- */
 export async function listPresetProviders(): Promise<PresetProvidersResult> {
 	const catalog = await getCachedModelsDevCatalog();
-	if (!isCatalogFresh(catalog, Date.now())) void refreshCatalogInBackground();
 	const snapshot = isSnapshot(catalog);
 	return {
 		catalogSource: snapshot ? "snapshot" : "live",
@@ -82,19 +73,14 @@ function catalogModelsFor(catalog: ModelsDevCatalog | null, def: PresetProviderD
 	return enrichModelsFromCatalog(catalog, presetCatalogId(def), models);
 }
 
-/**
- * 手动刷新公共目录:清掉失败冷却强制重拉,把真实错误原样回给渲染层。
- * 目录拉不到时用户只能看到 0 个模型,必须有一条能自助重试并看到原因的路径。
- */
 export async function refreshPresetCatalog(): Promise<{
 	ok: boolean;
 	error?: PresetError;
 	elapsedMs: number;
 	modelCount: number;
 }> {
-	catalogRetryAfter = 0;
 	const started = Date.now();
-	const catalog = await ensureCatalog(true);
+	const catalog = await downloadCatalog();
 	const elapsed = Date.now() - started;
 	const modelCount = catalog
 		? Object.values(catalog.providers).reduce((sum, models) => sum + Object.keys(models).length, 0)
@@ -105,57 +91,28 @@ export async function refreshPresetCatalog(): Promise<{
 		return { ok: false, error, elapsedMs: elapsed, modelCount };
 	}
 	presetLog.info(`手动刷新 models.dev 目录成功（${elapsed}ms，${modelCount} 个模型）`);
-	return { ok: true, elapsedMs: elapsed, modelCount };
-}
-
-/**
- * 后台刷新目录,拿到新数据后广播给渲染层——设置页据此重新列一遍,
- * 不必让用户盯着 0 个模型手动重试。
- */
-async function refreshCatalogInBackground(): Promise<void> {
-	// 比较用户当前实际看到的目录，而不是只比较内存/磁盘缓存槽。无缓存时可见值是随包快照，
-	// 若在线刷新失败仍返回同一快照，就不该把它广播成“目录已更新”并触发设置页重新加载。
-	const before = await getCachedModelsDevCatalog();
-	const catalog = await ensureCatalog();
-	if (!catalog || catalog === before) return;
 	for (const win of BrowserWindow.getAllWindows()) {
 		if (!win.isDestroyed()) win.webContents.send("vetta:models:presets-updated");
 	}
+	return { ok: true, elapsedMs: elapsed, modelCount };
 }
 
 /** 单飞:并发调用共用同一次网络请求。 */
 let catalogInFlight: Promise<ModelsDevCatalog | null> | null = null;
-/** 失败退避的截止时刻。目录不可达时反复重试只会让每次开设置页都卡满超时。 */
-let catalogRetryAfter = 0;
 let catalogLastError: PresetError | null = null;
 
-/** 拉取失败后的冷却时间。 */
-const CATALOG_RETRY_COOLDOWN_MS = 10 * 60 * 1000;
-
-/**
- * 取 models.dev 目录,必要时走网络。缓存还新鲜就直接用;过期或没有才拉,
- * 拉失败退回旧缓存并进入冷却——目录不可达时不能让每次调用都干等一次超时。
- *
- * `force` 供用户手动刷新用:此时缓存新鲜也要重拉,否则「刷新目录」按钮在 TTL 内是空操作,
- * 目录内容变了(比如新增了预设服务商)只能干等 12 小时。
- */
-async function ensureCatalog(force = false): Promise<ModelsDevCatalog | null> {
-	const now = Date.now();
-	const cached = await getCachedModelsDevCatalog();
-	if (!force && isCatalogFresh(cached, now)) return cached;
-	if (!force && now < catalogRetryAfter) return cached;
+async function downloadCatalog(): Promise<ModelsDevCatalog | null> {
 	if (catalogInFlight) return catalogInFlight;
 
 	catalogInFlight = (async () => {
 		const controller = new AbortController();
 		const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
 		try {
-			const fresh = await fetchModelsDevCatalog(net.fetch, now, controller.signal);
+			const fresh = await fetchModelsDevCatalog(net.fetch, Date.now(), controller.signal);
 			rememberModelsDevCatalog(fresh);
 			catalogLastError = null;
 			writeModelsDevCatalogCache(fresh);
 		} catch (err) {
-			catalogRetryAfter = Date.now() + CATALOG_RETRY_COOLDOWN_MS;
 			catalogLastError = toPresetError(err, FETCH_TIMEOUT_MS);
 			presetLog.warn("拉取 models.dev 目录失败，改用缓存：", err);
 		} finally {
@@ -197,6 +154,9 @@ export async function refreshPresetModels(
 	}
 	const def = url ? { ...preset, baseUrl: url } : preset;
 	if (!key) return { models: [], error: { code: "missing-key" } };
+	if (def.id === "magpie" && !isLocalMagpieGateway(def.baseUrl)) {
+		return { models: [], error: { code: "invalid-gateway" } };
+	}
 
 	const controller = new AbortController();
 	const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
@@ -208,11 +168,15 @@ export async function refreshPresetModels(
 	}
 	if (result.models.length === 0) return result;
 
-	const catalog = await ensureCatalog();
+	const catalog = await getCachedModelsDevCatalog();
 	// `/models` 是该账号可用模型的事实源；models.dev 只补元数据，不能按第三方 family
 	// 或发布日期把服务商明确返回的档位、预览版或账号专属模型删掉。
 	const models = enrichModelsFromCatalog(catalog, presetCatalogId(def), result.models);
 	return { ...result, models };
+}
+
+function isLocalMagpieGateway(address: string): boolean {
+	return URL.canParse(address) && /^https?:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?\/v1\/?$/.test(address);
 }
 
 /** models.json 里由预设采纳而来、且填了 key 的条目。 */
@@ -232,8 +196,6 @@ function adoptedPresetIds(config: ModelsConfig): string[] {
  * 单个失败静默跳过(保留本地快照),不影响其它服务商。
  */
 export async function syncAdoptedPresets(): Promise<void> {
-	// 先热一遍公共目录:即便一家都没启用,设置页也要能免 key 列出各家模型。
-	await ensureCatalog();
 	const service = getDesktopModelSettingsService();
 	const config = await service.getConfig();
 	const ids = adoptedPresetIds(config);
@@ -257,7 +219,9 @@ export async function syncAdoptedPresets(): Promise<void> {
 	const syncedAt = new Date().toISOString();
 	for (const { id, result } of results) {
 		const provider = latest.providers[id];
-		if (!provider || provider.source !== "template") continue;
+		const original = config.providers[id];
+		if (!provider || provider.source !== "template" || provider.disabled) continue;
+		if (provider.apiKey !== original?.apiKey || provider.baseUrl !== original?.baseUrl) continue;
 		if (result.error || result.models.length === 0) {
 			presetLog.warn(
 				`同步预设服务商 ${id} 模型失败：${result.error?.code ?? "empty"} ${result.error?.detail ?? ""}`,

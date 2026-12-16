@@ -2,7 +2,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /**
- * Resolve desktop-release configuration.
+ * Resolve the publisher-hosted desktop distribution configuration.
  *
  * Precedence for a workflow_dispatch run:
  *   form input (when not empty / not "default") → Environment/repo vars → built-in default
@@ -11,7 +11,6 @@ import { fileURLToPath } from "node:url";
  * Secrets never belong here. This module only resolves non-secret build and publish settings.
  */
 
-const RELEASE_TARGETS = new Set(["github", "r2"]);
 const CHANNELS = new Set(["default", "stable", "test"]);
 const FLAGS = new Set(["true", "false"]);
 const CHANNEL_SEGMENTS = new Set(["stable", "test", "beta", "prod", "production"]);
@@ -97,18 +96,11 @@ export function resolveDesktopReleaseConfig(request = {}) {
 		return firstExplicit(inputValue, ...varValues) || fallback;
 	};
 
-	const releaseTarget = pick("release_target", "VETTA_RELEASE_TARGET", "github");
-	if (!RELEASE_TARGETS.has(releaseTarget)) {
-		throw new Error(`release_target must be github or r2 (received ${JSON.stringify(releaseTarget)})`);
-	}
 	const speechInput = parseFlag(pick("speech_input", "VETTA_SPEECH_INPUT_ENABLED"), "speech_input");
 
 	const channel = pick("channel", "VETTA_RELEASE_CHANNEL", "default");
 	if (!CHANNELS.has(channel)) {
 		throw new Error(`channel must be default, stable, or test (received ${JSON.stringify(channel)})`);
-	}
-	if (channel === "test" && releaseTarget !== "r2") {
-		throw new Error("the test channel must publish to R2");
 	}
 	if (eventName !== "workflow_dispatch" && channel === "test") {
 		throw new Error("the test channel is only available through workflow_dispatch");
@@ -124,8 +116,6 @@ export function resolveDesktopReleaseConfig(request = {}) {
 		(eventName === "push" && refType === "tag") ||
 		(eventName === "workflow_dispatch" && (channel === "test" || channel === "stable"));
 
-	const marketplaceRepository = pick("marketplace_repository", "VETTA_OPEN_MARKETPLACE_REPOSITORY");
-	const marketplaceRef = pick("marketplace_ref", "VETTA_OPEN_MARKETPLACE_REF");
 	const tenant = pick("tenant", "VETTA_TENANT");
 	const notes = acceptInputs ? normalizeToken(inputs.notes).replaceAll(/\s+/g, " ") : "";
 
@@ -140,23 +130,23 @@ export function resolveDesktopReleaseConfig(request = {}) {
 		updateUrl = firstExplicit(acceptInputs ? inputs.update_url : "", vars.VETTA_UPDATE_URL_STABLE, updateUrl);
 		r2Prefix = firstExplicit(acceptInputs ? inputs.r2_prefix : "", vars.VETTA_R2_PREFIX_STABLE, r2Prefix);
 	}
-	if (releaseTarget === "github") updateUrl = "";
+	if (shouldPublish && !r2Bucket) {
+		throw new Error("VETTA_R2_BUCKET is required for a release; configure your own release bucket");
+	}
+	if (shouldPublish && !updateUrl) {
+		throw new Error("VETTA_UPDATE_URL is required for a release; configure your own update feed");
+	}
 
 	return {
 		buildVersion,
 		channel,
-		marketplaceRepository,
-		marketplaceRef,
 		notes,
 		r2Bucket,
 		r2Prefix,
-		releaseTarget,
 		shouldPublish,
 		speechInput,
 		tenant,
-		// 内置更新源固定为 GitHub Release（ADR-0155：不再有读取 R2 的商业版），
-		// 发布目标仍可选 R2，用于让旧客户端升级到内置 GitHub 源的过渡版本。
-		updateProvider: "github",
+		updateProvider: updateUrl ? "generic" : "",
 		updateUrl,
 	};
 }
@@ -164,16 +154,13 @@ export function resolveDesktopReleaseConfig(request = {}) {
 /**
  * @param {ReturnType<typeof resolveDesktopReleaseConfig>} config
  */
-export function toGithubOutput(config) {
+export function toWorkflowOutput(config) {
 	return [
 		`build_version=${config.buildVersion}`,
 		`channel=${config.channel}`,
-		`marketplace_repository=${config.marketplaceRepository}`,
-		`marketplace_ref=${config.marketplaceRef}`,
 		`notes=${config.notes}`,
 		`r2_bucket=${config.r2Bucket}`,
 		`r2_prefix=${config.r2Prefix}`,
-		`release_target=${config.releaseTarget}`,
 		`should_publish=${config.shouldPublish}`,
 		`speech_input=${config.speechInput}`,
 		`tenant=${config.tenant}`,
@@ -185,12 +172,10 @@ export function toGithubOutput(config) {
 /**
  * @param {ReturnType<typeof resolveDesktopReleaseConfig>} config
  */
-export function toGithubEnv(config) {
+export function toWorkflowEnv(config) {
 	const entries = [
 		["VETTA_DESKTOP_BUILD_VERSION", config.buildVersion],
 		["VETTA_RELEASE_PUBLISH", config.shouldPublish ? "true" : "false"],
-		["VETTA_OPEN_MARKETPLACE_REPOSITORY", config.marketplaceRepository],
-		["VETTA_OPEN_MARKETPLACE_REF", config.marketplaceRef],
 		["VETTA_TENANT", config.tenant],
 		["VETTA_SPEECH_INPUT_ENABLED", config.speechInput],
 		["VETTA_UPDATE_PROVIDER", config.updateProvider],
@@ -211,11 +196,8 @@ export function toSummaryMarkdown(config) {
 	const rows = [
 		["build_version", config.buildVersion || "(package version)"],
 		["channel", config.channel],
-		["marketplace_repository", config.marketplaceRepository || "(unset)"],
-		["marketplace_ref", config.marketplaceRef],
 		["tenant", config.tenant || "(unset)"],
 		["speech_input", config.speechInput || "(unset)"],
-		["release_target", config.releaseTarget],
 		["should_publish", config.shouldPublish ? "true" : "false"],
 		["update_provider", config.updateProvider],
 		["update_url", config.updateUrl || "(unset)"],
@@ -234,26 +216,20 @@ function readRequestFromEnv(env = process.env) {
 		inputs: {
 			build_version: env.INPUT_BUILD_VERSION,
 			channel: env.INPUT_CHANNEL,
-			marketplace_repository: env.INPUT_MARKETPLACE_REPOSITORY,
-			marketplace_ref: env.INPUT_MARKETPLACE_REF,
 			notes: env.INPUT_NOTES,
 			r2_bucket: env.INPUT_R2_BUCKET,
 			r2_prefix: env.INPUT_R2_PREFIX,
-			release_target: env.INPUT_RELEASE_TARGET,
 			speech_input: env.INPUT_SPEECH_INPUT,
 			tenant: env.INPUT_TENANT,
 			update_url: env.INPUT_UPDATE_URL,
 		},
 		vars: {
 			VETTA_TEST_BUILD_VERSION: env.VAR_TEST_BUILD_VERSION,
-			VETTA_OPEN_MARKETPLACE_REPOSITORY: env.VAR_MARKETPLACE_REPOSITORY,
-			VETTA_OPEN_MARKETPLACE_REF: env.VAR_MARKETPLACE_REF,
 			VETTA_R2_BUCKET: env.VAR_R2_BUCKET,
 			VETTA_R2_PREFIX: env.VAR_R2_PREFIX,
 			VETTA_R2_PREFIX_STABLE: env.VAR_R2_PREFIX_STABLE,
 			VETTA_R2_PREFIX_TEST: env.VAR_R2_PREFIX_TEST,
 			VETTA_RELEASE_CHANNEL: env.VAR_RELEASE_CHANNEL,
-			VETTA_RELEASE_TARGET: env.VAR_RELEASE_TARGET,
 			VETTA_SPEECH_INPUT_ENABLED: env.VAR_SPEECH_INPUT,
 			VETTA_TENANT: env.VAR_TENANT,
 			VETTA_UPDATE_URL: env.VAR_UPDATE_URL,
@@ -267,12 +243,9 @@ function readConfigFromOutputs(env = process.env) {
 	return {
 		buildVersion: normalizeToken(env.OUTPUT_BUILD_VERSION),
 		channel: normalizeToken(env.OUTPUT_CHANNEL) || "default",
-		marketplaceRepository: normalizeToken(env.OUTPUT_MARKETPLACE_REPOSITORY),
-		marketplaceRef: normalizeToken(env.OUTPUT_MARKETPLACE_REF),
 		notes: normalizeToken(env.OUTPUT_NOTES),
 		r2Bucket: normalizeToken(env.OUTPUT_R2_BUCKET),
 		r2Prefix: normalizeToken(env.OUTPUT_R2_PREFIX),
-		releaseTarget: normalizeToken(env.OUTPUT_RELEASE_TARGET) || "github",
 		shouldPublish: normalizeToken(env.OUTPUT_SHOULD_PUBLISH) === "true",
 		speechInput: normalizeToken(env.OUTPUT_SPEECH_INPUT),
 		tenant: normalizeToken(env.OUTPUT_TENANT),
@@ -283,18 +256,18 @@ function readConfigFromOutputs(env = process.env) {
 
 function main(argv = process.argv.slice(2), env = process.env, io = console) {
 	const exportEnv = argv.includes("--export-env");
-	const githubOutput = argv.includes("--github-output");
+	const workflowOutput = argv.includes("--workflow-output");
 	const fromOutputs = argv.includes("--from-outputs");
 	const summary = argv.includes("--summary");
 	const config = fromOutputs ? readConfigFromOutputs(env) : resolveDesktopReleaseConfig(readRequestFromEnv(env));
 
 	if (exportEnv) {
-		const text = toGithubEnv(config);
+		const text = toWorkflowEnv(config);
 		if (text) io.log(text);
 		return;
 	}
-	if (githubOutput) {
-		io.log(toGithubOutput(config));
+	if (workflowOutput) {
+		io.log(toWorkflowOutput(config));
 		return;
 	}
 	if (summary) {

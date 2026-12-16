@@ -124,7 +124,7 @@ describe("CodingAgentSessionExecutionRuntime", () => {
 		}
 	});
 
-	it("guards composition-level read-only tools only while the session is sandboxed (openvetta/open-vetta#112)", async () => {
+	it("guards composition-level read-only tools only while the session is sandboxed (addxiaoyi/helvetta#112)", async () => {
 		const home = await realpath(await mkdtemp(join(tmpdir(), "vetta-runtime-home-")));
 		await mkdir(join(home, ".ssh"));
 		vi.stubEnv("HOME", home);

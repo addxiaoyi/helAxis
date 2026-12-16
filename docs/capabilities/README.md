@@ -557,7 +557,7 @@ apps/desktop/src/main/capabilities/integrations/
   theme-capability-adapter.ts
 
 packages/theme-sdk/       # Theme 开发者公开 API
-packages/plugins/plugin-sdk/ # Plugin 开发者公开 API
+packages/plugin-sdk/ # Plugin 开发者公开 API
 ```
 
 `capability-sdk` 根入口提供稳定能力契约，主要供宿主、Provider 和经过允许的能力扩展实现使用，包含：

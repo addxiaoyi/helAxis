@@ -200,7 +200,7 @@ function assignSeriesColors(rows: readonly UsageSeriesRow[]): Map<string, string
 }
 
 export function useUsageSettingsModel(): UsageSettingsModel {
-	const { t, i18n } = useTranslation("settings");
+	const { t, i18n } = useTranslation(["settings", "common"]);
 	const language = i18n.language === "en" ? "en" : "zh";
 	const intlLocale = language === "en" ? "en-US" : "zh-CN";
 	const resolvedTheme = useAtomValue(resolvedThemeAtom);
@@ -533,7 +533,7 @@ export function useUsageSettingsModel(): UsageSettingsModel {
 			toLabel: t(single ? "usage.ticket.total" : "usage.ticket.to"),
 			total: { big: formatters.tokens(summary.tokens), sub: "TOKEN" },
 			corners: [
-				"Vetta",
+				t("common:appName"),
 				single ? (isToday ? t("usage.presets.today") : formatters.fullDay(span.start)) : rangeLabel,
 				formatters.fullDay(report.today),
 				"#TOKENPASS",

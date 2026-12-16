@@ -74,8 +74,7 @@ apps/desktop/resources/ocr-models/
 # then packaged as an Electron extraResource; model weights are not source.
 apps/desktop/resources/speech-models/
 
-# Release-note images are uploaded as GitHub Release assets, not committed.
-.github/release-notes/images/
+# Release-note images are bundled into the installer.
 /releases/
 todo.md
 
@@ -90,7 +89,7 @@ settings.local.json
 !.claude/hooks/check-file-lines.test.mjs
 .codex/
 .pi/
-prompt/
+/prompt/
 spec/
 !docs/agent/extension/spec/
 !docs/agent/extension/spec/**

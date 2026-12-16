@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import * as pluginSdk from "../../../../../packages/plugins/plugin-sdk/src/index.js";
+import * as pluginSdk from "../../../../../packages/plugin-sdk/src/index.js";
 import * as themeUiPlugin from "../../../../../packages/theme-ui/src/plugin-ui/index.js";
 import * as vettaUi from "../../../../../packages/ui/src/index.js";
 

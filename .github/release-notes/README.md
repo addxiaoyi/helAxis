@@ -1,8 +1,7 @@
 # 发布说明（Release Notes）
 
 每个桌面端版本一个文件，命名为 `v<major>.<minor>.<patch>.md`，例如 `v0.6.14.md`。
-`desktop-release` 工作流发布 GitHub Release 时直接把对应文件作为 Release 正文，
-同时它会被打进安装包，用户在应用内「本版本功能」里读到的也是同一份内容。
+`desktop-release` 工作流将对应文件打进安装包，用户在应用内「本版本功能」里读到的也是同一份内容。
 
 所以这份文件**只有一个读者：用户**。规则也只在这里维护一份，其他文档只做指引。
 
@@ -20,7 +19,7 @@
 ## 结构
 
 ```md
-# Vetta 0.6.14
+# helAxis 0.6.14
 <!-- release-status: unreleased -->
 
 ## English
@@ -43,7 +42,7 @@
 
 - 设置 → 快捷键改为一键一枚的浮雕键帽。
 
-**Full Changelog**: https://github.com/openvetta/open-vetta/compare/v0.6.13...v0.6.14
+**Full Changelog**: v0.6.13...v0.6.14
 ```
 
 - 英文在上、中文在下，两段的条数与顺序一一对应。
@@ -51,7 +50,7 @@
   有破坏性变更或用户需要动手的（重新登录、迁移配置、旧项目要重开）再加
   `Upgrade notes` / `升级注意`，没有就不写。
 - 标题下面那行 `<!-- release-status: ... -->` 由脚本维护，见下文。
-- 文末 `**Full Changelog**` 必须指向上一版到本版：GitHub 上它就是「本次全部改动」的入口。
+- 文末 `**Full Changelog**` 必须记录本地上一版到本版的版本范围，不填写 URL。
 
 ## 怎么写
 
@@ -70,20 +69,18 @@
 ```md
 ## 中文
 
-![Vetta 0.6.34 本版介绍](https://github.com/openvetta/open-vetta/releases/download/v0.6.34/whats-new-zh.webp)
+![helAxis 0.6.34 本版介绍](whats-new-zh.webp)
 
 ### 新增
 ```
 
-- **放在哪**：图片只当 GitHub Release 附件，不进仓库、不进安装包。本地暂存在
-  `.github/release-notes/images/v<版本>/`（已 gitignore），发版后由
-  `release-notes.mjs --upload-images` 上传。地址按 tag 与文件名确定，写说明时就能定下来。
+- **放在哪**：图片随发布说明进入仓库，并打包进安装包，供应用离线展示。放入
+  `apps/desktop/resources/release-notes/images/v<版本>/`，在说明中引用同目录文件名。
 - **写在哪**：单独一行，放在 `## English` / `## 中文` 段内任意位置（段首、某个小节前、条目之间）。
   中文段放中文图、英文段放英文图；只有一张通用图就两段都引用同一个文件。
 - **格式**：转成 WebP（截图、像素风用 `cwebp -lossless -z 9`，照片用 `cwebp -q 85`），单张不超过 1MB；
   `![说明](地址)` 的说明文字必填。每段最多 3 张。
-- **加载不出来就当没图**：离线、网络打不开 GitHub、刚发版附件还没传上时，应用里整张图不显示、
-  不留空白，所以正文必须不看图也能读懂，图只做锦上添花。
+- 图片随安装包提供，即使离线也能展示。正文仍须完整可读，不依赖图片表达功能变化。
 - 改版本号（`--retarget`）时，图片地址与本地暂存目录跟着一起改。
 
 ## 开发流水放哪
@@ -91,7 +88,7 @@
 | 想看什么 | 去哪看 |
 | --- | --- |
 | 这次改了什么、为什么 | commit 标题与正文、PR 描述里的「What users will see」 |
-| 本版全部改动清单 | Release 底部的 `Full Changelog`（GitHub 自动对比两个 tag） |
+| 版本范围 | Release 底部的 `Full Changelog`，记录相邻版本号 |
 | 起草素材（一次取全） | `node scripts/release/collect-release-commits.mjs` |
 | 是否漏写了用户可见的变化 | 起草时逐条对账：每个 commit 对应哪一条说明，或判定为内部改动；这张表给发版的人看，不进正文 |
 
@@ -102,7 +99,6 @@
 | `node scripts/release/release-notes.mjs --check` | 定稿门禁：双语两段、条数、长度、内部术语、占位文字、Footer 指向。发布流水线的 quality 阶段跑的就是它 |
 | `node scripts/release/release-notes.mjs --status` | 查看当前版本是 `unreleased` 还是 `released` |
 | `node scripts/release/release-notes.mjs --images` | 核对说明引用的配图在本地都有、体积合规（预检也会查） |
-| `node scripts/release/release-notes.mjs --upload-images` | Release 建好后上传配图并确认地址能打开；没配图时什么都不做 |
 | `node scripts/release/release-notes.mjs --mark-released` | 发版完成后标为已发布（默认今天） |
 | `node scripts/release/collect-release-commits.mjs` | 列出上一版到 HEAD 的提交、动机与触及区域，起草用 |
 | `node scripts/release/release-preflight.mjs` | 打 tag 前预检，在合并好的 main 上运行，含说明定稿与上一版核对 |
@@ -114,7 +110,7 @@
 标题下一行是一条 HTML 注释，在 Release 页面与应用内都不显示：
 
 ```
-# Vetta 0.6.14
+# helAxis 0.6.14
 <!-- release-status: unreleased -->
 ```
 

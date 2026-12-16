@@ -14,6 +14,7 @@ import { execFileSync } from "node:child_process";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { latestReleasedVersion } from "./release-version.mjs";
+import { pluginCommitRange, pluginFiles } from "./plugin-source.mjs";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const FIELD = "\u001f";
@@ -66,7 +67,7 @@ function issueRefs(subject) {
 	return [...subject.matchAll(/(?<![\w/])#(\d+)/g)].map((match) => `#${match[1]}`);
 }
 
-export function formatDigest({ from, to, commits, areas, fileCount }) {
+export function formatDigest({ from, to, commits, areas, fileCount, plugins = null }) {
 	const lines = [
 		`# 发版素材：${from ?? "仓库起点"} → ${to}`,
 		"",
@@ -85,6 +86,15 @@ export function formatDigest({ from, to, commits, areas, fileCount }) {
 		if (commit.why) lines.push(`  - 动机：${commit.why.replace(/\s*\n\s*/g, " ")}`);
 	}
 	if (commits.length === 0) lines.push("（这个区间没有提交）");
+	if (plugins) {
+		lines.push("", `## 插件仓库（${plugins.commits.length} 个提交）`, "");
+		lines.push(`固定版本：${plugins.from ?? "首次接入"} → ${plugins.to}`);
+		if (!plugins.from) lines.push("首次接入仅提供插件仓库历史素材，版本说明按本次迁移后的用户变化取舍。");
+		for (const commit of plugins.commits) {
+			lines.push(`- ${commit.sha} ${commit.subject}`);
+			if (commit.why) lines.push(`  - 动机：${commit.why.replace(/\s*\n\s*/g, " ")}`);
+		}
+	}
 	return `${lines.join("\n")}\n`;
 }
 
@@ -95,8 +105,24 @@ export function collectDigest({ root = repositoryRoot, from = null, to = "HEAD",
 	const commits = parseCommitLog(
 		git(root, ["log", "--no-merges", `--max-count=${limit}`, "--format=%h%x1f%s%x1f%b%x1e", range]),
 	);
-	const files = git(root, ["diff", "--name-only", range]).split(/\r?\n/).filter(Boolean);
-	return { from: since, to, commits, areas: summarizeAreas(files), fileCount: files.length };
+	const files = git(root, since ? ["diff", "--name-only", since, to] : ["ls-tree", "-r", "--name-only", to])
+		.split(/\r?\n/).filter(Boolean);
+	const pluginRange = pluginCommitRange(root, since, to);
+	let plugins = null;
+	if (pluginRange) {
+		const { current, previous } = pluginRange;
+		const childRange = previous ? `${previous.ref}..${current.ref}` : current.ref;
+		const childCommits = parseCommitLog(git(current.root, [
+			"log", "--no-merges", `--max-count=${limit}`, "--format=%h%x1f%s%x1f%b%x1e", childRange,
+		]));
+		const childFiles = previous
+			? git(current.root, ["diff", "--name-only", previous.ref, current.ref]).split(/\r?\n/).filter(Boolean)
+			: pluginFiles(current);
+		files.push(...childFiles.map((file) => `packages/plugins/${file}`));
+		plugins = { from: previous?.ref ?? null, to: current.ref, commits: childCommits };
+	}
+	const expandedFiles = [...new Set(files)].filter((file) => file !== "packages/plugins");
+	return { from: since, to, commits, areas: summarizeAreas(expandedFiles), fileCount: expandedFiles.length, plugins };
 }
 
 function main(argv) {

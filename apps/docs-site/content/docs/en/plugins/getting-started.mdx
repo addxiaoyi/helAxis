@@ -1,14 +1,14 @@
 ---
 title: Create your first plugin
-description: Create, build, and install a minimal Vetta desktop plugin.
+description: Create, build, and install a minimal helAxis desktop plugin.
 ---
 
 ## Prerequisites
 
 - Node or Bun.
-- Vetta Desktop, running — installing and hot reload both talk to the live app.
+- helAxis Desktop, running — installing and hot reload both talk to the live app.
 
-You do **not** need a Vetta source checkout.
+You do **not** need a helAxis source checkout.
 
 ## Scaffold in one command
 
@@ -127,7 +127,7 @@ Choose the path for development debugging or release installation:
       <Step>
         ### Archive the package
 
-        Run `npm run pack` (`vetta-plugin pack`) to produce the release package. It uses the `.vettapkg` extension and ZIP container. Its archive root must contain `plugin.json` and `dist/`. Once Vetta is installed, users can double-click the file to install it.
+        Run `npm run pack` (`vetta-plugin pack`) to produce the release package. It uses the `.vettapkg` extension and ZIP container. Its archive root must contain `plugin.json` and `dist/`. Once helAxis is installed, users can double-click the file to install it.
       </Step>
       <Step>
         ### Install and enable
@@ -153,7 +153,7 @@ npx @vetta-org/plugin-cli init hub --name my-market \
   --repository https://github.com/me/my-market --min-app-version 0.6.35
 ```
 
-`--min-app-version` is the oldest Vetta Desktop version your abilities support. Set it from the host features you actually use and never above the version your users run, or nobody can install them. The command creates the `.vetta/marketplace.json` index, the `abilities/` layout, a repository-level
+`--min-app-version` is the oldest helAxis Desktop version your abilities support. Set it from the host features you actually use and never above the version your users run, or nobody can install them. The command creates the `.vetta/marketplace.json` index, the `abilities/` layout, a repository-level
 `AGENTS.md`, and CI running `sync --check`. Add abilities by running `init` inside
 `abilities/plugins/<slug>` — **every development command acts on the nearest ability directory**,
 so working inside a marketplace is identical to working on a standalone plugin.

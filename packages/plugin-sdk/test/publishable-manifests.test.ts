@@ -14,7 +14,7 @@ import { describe, expect, it } from "vitest";
  */
 
 const here = dirname(fileURLToPath(import.meta.url));
-const repoRoot = join(here, "..", "..", "..", "..");
+const repoRoot = join(here, "..", "..", "..");
 
 /** 会发到 npm 的包；新增可发布包时加进来。 */
 const PUBLISHABLE = [
@@ -22,9 +22,9 @@ const PUBLISHABLE = [
 	"packages/ui",
 	"packages/theme-sdk",
 	"packages/theme-ui",
-	"packages/plugins/plugin-sdk",
-	"packages/plugins/plugin-vite",
-	"packages/plugins/plugin-cli",
+	"packages/plugin-sdk",
+	"packages/plugin-vite",
+	"packages/plugin-cli",
 ] as const;
 
 function readManifest(relativePath: string): Record<string, unknown> {

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { Data, NtExecutable, NtExecutableResource, Resource } from "resedit";
 
 const defaultIconPath = join(import.meta.dirname, "..", "build", "icon.ico");
-const expectedProductName = "Vetta";
+const expectedProductName = "helAxis";
 
 function iconBytes(item) {
 	return Buffer.from(item.isIcon() ? item.generate() : item.bin);
@@ -32,7 +32,7 @@ export async function verifyWindowsExecutableBranding(executablePath, iconPath =
 		actualIcons.length !== expectedIcons.length ||
 		actualIcons.some((icon, index) => !icon.equals(expectedIcons[index]))
 	) {
-		throw new Error(`[windows-executable-branding] ${executablePath} does not use the Vetta icon`);
+		throw new Error(`[windows-executable-branding] ${executablePath} does not use the ${expectedProductName} icon`);
 	}
 }
 

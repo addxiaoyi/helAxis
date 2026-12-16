@@ -68,8 +68,8 @@ Dev 是 attach-only Profile，没有对应的 `start` 或 `stop`。如果普通�
 
 ```powershell
 $env:VETTA_CONFIG_DIR = ".vetta-dev"
-bun packages/plugins/plugin-cli/src/cli.ts add C:\path\to\plugin.zip --json
-bun packages/plugins/plugin-cli/src/cli.ts reload plugin-id --json
+bun packages/plugin-cli/src/cli.ts add C:\path\to\plugin.zip --json
+bun packages/plugin-cli/src/cli.ts reload plugin-id --json
 ```
 
 两条命令都会在 Desktop 中显示确认界面。读取当前页面上的确认按钮并完成审批后，命令才会返回。

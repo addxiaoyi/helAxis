@@ -1,14 +1,10 @@
 import { resolveMacSigningConfig } from "./mac-signing-config.mjs";
+import { resolveLinuxPackageMetadata } from "./linux-packaging-contract.mjs";
 import { resolveSpeechInputBuildConfig } from "./speech-input-build-config.js";
 import { resolveSystemPluginSelection } from "./stage-system-plugins.mjs";
 import { resolveUpdatePublishConfig } from "./resolve-update-publish-config.mjs";
 
-export const OPEN_SOURCE_BUILD_DEFAULTS = Object.freeze({
-	VETTA_BUILD_ENV: "opensource",
-	VETTA_UPDATE_PROVIDER: "github",
-	VETTA_UPDATE_GITHUB_OWNER: "openvetta",
-	VETTA_UPDATE_GITHUB_REPO: "open-vetta",
-});
+export const OPEN_SOURCE_BUILD_DEFAULTS = Object.freeze({ VETTA_BUILD_ENV: "opensource" });
 
 const SUPPORTED_PLATFORM_TAGS = new Set([
 	"darwin-arm64",
@@ -34,8 +30,6 @@ const REMOVED_INTEGRATION_KEYS = [
 	"VETTA_SENTRY_URL",
 	"VETTA_TELEMETRY_ENVIRONMENT",
 ];
-const MARKETPLACE_REF_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._/-]{0,127}$/;
-const GITHUB_COORDINATE_PATTERN = /^[A-Za-z0-9_.-]+$/;
 
 function readValue(env, key) {
 	const value = env[key];
@@ -81,30 +75,15 @@ function validateHttpUrl(
 	}
 }
 
-function validateMarketplaceRepository(env, errors) {
-	const repository = readValue(env, "VETTA_OPEN_MARKETPLACE_REPOSITORY");
-	if (repository && !/^([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)$/.test(repository)) {
-		try {
-			const url = new URL(repository.replace(/\.git$/i, "").replace(/\/$/, ""));
-			const segments = url.pathname.split("/").filter(Boolean);
-			if (url.protocol !== "https:" || url.hostname.toLowerCase() !== "github.com" || segments.length !== 2) {
-				errors.push(
-					"VETTA_OPEN_MARKETPLACE_REPOSITORY must be a GitHub owner/repo or https://github.com/owner/repo",
-				);
-			}
-		} catch {
-			errors.push(
-				"VETTA_OPEN_MARKETPLACE_REPOSITORY must be a GitHub owner/repo or https://github.com/owner/repo",
-			);
+function validateRetiredMarketplaceSettings(env, errors) {
+	for (const key of [
+		"VETTA_OPEN_MARKETPLACE_REPOSITORY",
+		"VETTA_OPEN_MARKETPLACE_REF",
+		"VETTA_OPEN_MARKETPLACE_ARCHIVE_URL",
+	]) {
+		if (readValue(env, key)) {
+			errors.push(`${key} has been retired; helAxis uses a bundled offline catalog`);
 		}
-	}
-
-	const ref = readValue(env, "VETTA_OPEN_MARKETPLACE_REF");
-	if (ref && (!MARKETPLACE_REF_PATTERN.test(ref) || ref.includes("..") || ref.startsWith("/") || ref.endsWith("/"))) {
-		errors.push("VETTA_OPEN_MARKETPLACE_REF is invalid");
-	}
-	if (readValue(env, "VETTA_OPEN_MARKETPLACE_ARCHIVE_URL")) {
-		validateHttpUrl(env, "VETTA_OPEN_MARKETPLACE_ARCHIVE_URL", errors, { httpsOnly: true });
 	}
 }
 
@@ -159,12 +138,6 @@ function validateUpdateConfiguration(updateConfig, productionUrls, errors) {
 		if (url.search || url.hash) errors.push("VETTA_UPDATE_URL must not contain a query or fragment");
 		return;
 	}
-	if (!GITHUB_COORDINATE_PATTERN.test(updateConfig.owner)) {
-		errors.push("VETTA_UPDATE_GITHUB_OWNER must be a valid GitHub owner");
-	}
-	if (!GITHUB_COORDINATE_PATTERN.test(updateConfig.repo)) {
-		errors.push("VETTA_UPDATE_GITHUB_REPO must be a valid GitHub repository name");
-	}
 }
 
 // PostHog / Sentry 接入已移除：残留配置直接报错，避免误以为仍会生效。
@@ -178,14 +151,11 @@ export function createOpenSourceBuildEnvironment(env = process.env) {
 	const next = { ...env, ...OPEN_SOURCE_BUILD_DEFAULTS };
 	next.VETTA_SERVER_URL = "";
 	next.VETTA_SITE_URL = "";
-	for (const key of [
-		"VETTA_OPEN_MARKETPLACE_REPOSITORY",
-		"VETTA_OPEN_MARKETPLACE_REF",
-		"VETTA_UPDATE_GITHUB_OWNER",
-		"VETTA_UPDATE_GITHUB_REPO",
-	]) {
-		const configured = readValue(env, key);
-		if (configured) next[key] = configured;
+	delete next.VETTA_UPDATE_GITHUB_OWNER;
+	delete next.VETTA_UPDATE_GITHUB_REPO;
+	delete next.GITHUB_REPOSITORY;
+	if (!readValue(env, "VETTA_UPDATE_PROVIDER") && readValue(env, "VETTA_UPDATE_URL")) {
+		next.VETTA_UPDATE_PROVIDER = "generic";
 	}
 	return next;
 }
@@ -201,6 +171,13 @@ export function validateDesktopBuildEnvironment({
 	for (const key of OPTIONAL_ZERO_ONE_KEYS) validateExactFlag(env, key, ["0", "1"], errors);
 
 	const platformTags = resolveTargetPlatformTags(env, platform, arch, errors);
+	if (platformTags.some((tag) => tag.startsWith("linux-"))) {
+		try {
+			resolveLinuxPackageMetadata(env);
+		} catch (error) {
+			errors.push(error instanceof Error ? error.message : String(error));
+		}
+	}
 	try {
 		resolveSpeechInputBuildConfig({ env, platform, arch, platformTags });
 	} catch (error) {
@@ -230,7 +207,7 @@ export function validateDesktopBuildEnvironment({
 	if (readValue(env, "VETTA_SITE_URL")) {
 		errors.push("VETTA_SITE_URL is no longer supported: vetta-serv was removed");
 	}
-	validateMarketplaceRepository(env, errors);
+	validateRetiredMarketplaceSettings(env, errors);
 
 	validateRemovedIntegrations(env, errors);
 	let macSigning;

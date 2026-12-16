@@ -12,9 +12,9 @@ The CLI is useful for one-off terminal tasks, JSON event output, and RPC startup
 | Installed desktop app: `Vetta --agent-rpc <args...>` | Regular use. Everything after `--agent-rpc` is passed unchanged to the Agent command line |
 | Built from source in `apps/cli-host`: `vetta <args...>` | Development or debugging inside the monorepo; `@vetta/cli-host` is not published to npm |
 
-The installer does not put a standalone `vetta` command on `PATH`. Instead, it reuses the app's own executable: `/Applications/Vetta.app/Contents/MacOS/Vetta` on macOS, `Vetta.exe` in the installation directory on Windows, and the installed `Vetta` executable on Linux. This mode does not open a window, and logs go to stderr. `Vetta --help` lists only the desktop app's own commands, and it is shown whenever `--help` or `-h` appears anywhere in the arguments; use this page for Agent options, or run `vetta --help` from a source build for the full list.
+helAxis retains the executable names for compatibility with existing scripts. The installer does not put a standalone `vetta` command on `PATH`. Use `/Applications/Vetta.app/Contents/MacOS/Vetta` on macOS, `Vetta.exe` in the installation directory on Windows, or the installed `Vetta` executable on Linux. This mode does not open a window, and logs go to stderr. `Vetta --help` lists only the desktop app's own commands, and it is shown whenever `--help` or `-h` appears anywhere in the arguments; use this page for Agent options, or run `vetta --help` from a source build for the full list.
 
-The examples below use `vetta` for either entry point; with an installed app, replace it with `Vetta --agent-rpc`.
+The examples below use `vetta` for either entry point; with an installed app, replace it with the executable path followed by `--agent-rpc`.
 
 ## Run one task
 

@@ -20,17 +20,12 @@ export interface AboutSettingsViewProps {
 	readonly versionText: string;
 	readonly labels: {
 		readonly version: string;
-		readonly community: string;
 		readonly currentVersion: string;
 	};
-	readonly sections: {
-		readonly version: SettingSectionMeta;
-		readonly community: SettingSectionMeta;
-	};
+	readonly sections: { readonly version: SettingSectionMeta };
 	readonly updatesDescription: string;
 	/** 「版本介绍」与「检查更新」按钮，宿主注入（连着主进程的更新器）。 */
 	readonly updatesAction: ReactNode;
-	readonly links: readonly AboutSettingsLink[];
 }
 
 export function AboutSettingsView({
@@ -41,7 +36,6 @@ export function AboutSettingsView({
 	sections,
 	updatesDescription,
 	updatesAction,
-	links,
 }: AboutSettingsViewProps): JSX.Element {
 	return (
 		<div className="mx-auto w-full max-w-[680px] px-8 pt-2 pb-4">
@@ -55,23 +49,6 @@ export function AboutSettingsView({
 				<SettingRow title={labels.currentVersion} description={updatesDescription || undefined} border={false}>
 					{updatesAction}
 				</SettingRow>
-			</SettingSection>
-
-			<SettingSection title={labels.community} section={sections.community}>
-				{links.map((link, index) => (
-					<SettingRow
-						key={link.id}
-						title={link.title}
-						description={link.description}
-						icon={link.icon}
-						border={index < links.length - 1}
-					>
-						<Button variant="field" onClick={link.onOpen}>
-							{link.actionLabel}
-							<span aria-hidden className="icon-[mdi--arrow-top-right] h-3.5 w-3.5 text-muted-foreground" />
-						</Button>
-					</SettingRow>
-				))}
 			</SettingSection>
 		</div>
 	);

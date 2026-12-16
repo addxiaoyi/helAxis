@@ -1,5 +1,8 @@
 # ADR-0145: Desktop 发版按平台上传安装包，更新清单由开发者上线
 
+> 历史决策：GitHub Releases 分发自 helAxis 发行渠道迁移起退役，当前行为见
+> [ADR-0170](./0170-desktop-distribution-uses-private-ci-and-self-hosted-releases.md)。
+
 ## 状态
 
 Accepted

@@ -18,7 +18,7 @@ RPC 模式适合语言无关集成、sidecar 和需要进程隔离的宿主。�
   --model openai/gpt-4o
 ```
 
-在 monorepo 内从源码构建 `apps/cli-host` 后，也可以使用等价的 `vetta-agent-rpc --mode rpc …`（或 `vetta --mode rpc …`）。通过桌面应用启动时，应用会把你在 Vetta 里配置的自定义模型服务凭据注入子进程。`@vetta/cli-host` 没有发布到 npm。参数说明见 [CLI 与设置](/developers/cli-and-settings/)。
+在 monorepo 内从源码构建 `apps/cli-host` 后，也可以使用等价的 `vetta-agent-rpc --mode rpc …`（或 `vetta --mode rpc …`）。通过桌面应用启动时，应用会把你在 helAxis 里配置的自定义模型服务凭据注入子进程。`@vetta/cli-host` 没有发布到 npm。参数说明见 [CLI 与设置](/developers/cli-and-settings/)。
 
 - 工作目录就是进程 `cwd`，RPC 中没有运行时修改 cwd 的命令。
 - 一个进程只有一个活动会话。

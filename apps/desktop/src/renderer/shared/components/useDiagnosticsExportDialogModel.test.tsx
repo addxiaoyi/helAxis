@@ -4,7 +4,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { createStore, Provider } from "jotai";
 import { createElement, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { DIAGNOSTICS_ISSUE_URL, useDiagnosticsExportDialogModel } from "./useDiagnosticsExportDialogModel";
+import { useDiagnosticsExportDialogModel } from "./useDiagnosticsExportDialogModel";
 
 vi.mock("react-i18next", () => {
 	const translation = { t: (key: string) => key };
@@ -16,7 +16,6 @@ type ExportResult = { canceled: true } | { canceled: false; zipPath: string };
 // 主进程这次的导出结果、打开的链接、在文件夹中显示的路径，都按事实记下来。
 let nextExport: () => Promise<ExportResult> = async () => ({ canceled: true });
 const exportCalls: unknown[] = [];
-const openedUrls: string[] = [];
 const revealedPaths: string[] = [];
 
 vi.stubGlobal(
@@ -30,9 +29,6 @@ vi.stubGlobal(
 				},
 			},
 			shell: {
-				openExternal: async (url: string) => {
-					openedUrls.push(url);
-				},
 				showItemInFolder: async (path: string) => {
 					revealedPaths.push(path);
 				},
@@ -52,7 +48,6 @@ describe("导出诊断包弹窗", () => {
 	beforeEach(() => {
 		nextExport = async () => ({ canceled: true });
 		exportCalls.length = 0;
-		openedUrls.length = 0;
 		revealedPaths.length = 0;
 		vi.spyOn(console, "error").mockImplementation(() => {});
 	});
@@ -108,11 +103,10 @@ describe("导出诊断包弹窗", () => {
 		await act(async () => finish({ canceled: true }));
 	});
 
-	it("打开 GitHub 的 Bug 反馈页", () => {
+	it("提供完整的诊断包说明和手动分享步骤", () => {
 		const { result } = renderOpenDialog();
-		act(() => result.current.onOpenIssue());
-		expect(openedUrls).toEqual([DIAGNOSTICS_ISSUE_URL]);
-		expect(DIAGNOSTICS_ISSUE_URL).toContain("github.com/openvetta/open-vetta/issues/new");
+		expect(result.current.labels.stepsTitle).toBe("diagnosticsExport.stepsTitle");
+		expect(result.current.labels.stepAttach).toContain("diagnosticsExport.stepAttach");
 	});
 
 	it("关掉后重新打开从头开始", async () => {

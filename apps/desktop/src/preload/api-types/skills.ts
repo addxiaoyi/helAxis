@@ -74,7 +74,7 @@ export interface DesktopSkillsApi {
 	 */
 	list(cwd?: string): Promise<SkillInfo[]>;
 	/**
-	 * 官方能力市场已随 vetta 服务端下线（ADR-0156），调用会直接报错。
+	 * 服务端能力市场已下线（ADR-0156），调用会直接报错。
 	 * 合同保留是因为插件 SDK 的 `skills.installFromMarket` 仍是公开 API。
 	 */
 	installFromMarketSlug(type: "skill", slug: string): Promise<SkillMarketInstallResult>;

@@ -1,11 +1,10 @@
 import { buildPageActionLinks } from "@/lib/page-actions";
 import { getDocsMessages, type DocsLanguage } from "@/lib/i18n";
-import { toAbsoluteUrl, toMarkdownPath } from "@/lib/site";
+import { toMarkdownPath } from "@/lib/site";
 
 export function TocActions({ path, language = "zh" }: { path: string; language?: DocsLanguage }) {
 	const text = getDocsMessages(language);
 	const links = buildPageActionLinks({
-		pageUrl: toAbsoluteUrl(path),
 		markdownUrl: toMarkdownPath(path),
 		language,
 	});

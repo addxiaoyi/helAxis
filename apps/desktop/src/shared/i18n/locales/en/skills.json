@@ -11,7 +11,7 @@
 			},
 			"scope": {
 				"title": "Public / Personal",
-				"description": "Public browses available capabilities and Vetta built-in abilities. Personal manages universal skills and manually installed capabilities — enable, configure, or remove."
+				"description": "Public browses available capabilities and helAxis built-in abilities. Personal manages universal skills and manually installed capabilities — enable, configure, or remove."
 			},
 			"list": {
 				"title": "Capability cards",
@@ -22,15 +22,15 @@
 	"builtin": {
 		"create-skill": {
 			"name": "Create Skill",
-			"description": "Create or update an Agent Skill that follows the Vetta spec: place the files, register it in skills-manifest.json, or update the plugin config."
+			"description": "Create or update an Agent Skill that follows the helAxis spec: place the files, register it in skills-manifest.json, or update the plugin config."
 		},
 		"install-ability": {
 			"name": "Install Ability",
-			"description": "Install plugins, Skills, and MCP servers into this machine's Vetta, reloading right away when a plugin upgrade leaves a pending version."
+			"description": "Install plugins, Skills, and MCP servers into this machine's helAxis, reloading right away when a plugin upgrade leaves a pending version."
 		},
 		"plugin-dev": {
 			"name": "Plugin Dev",
-			"description": "Create, modify and debug Vetta desktop plugins: cold start in an empty directory, read the manual shipped with the SDK, install locally and iterate with hot reload."
+			"description": "Create, modify and debug helAxis desktop plugins: cold start in an empty directory, read the manual shipped with the SDK, install locally and iterate with hot reload."
 		}
 	}
 }

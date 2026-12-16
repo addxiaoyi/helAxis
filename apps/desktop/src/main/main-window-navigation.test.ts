@@ -12,10 +12,10 @@ describe("isAppSelfNavigation", () => {
 	});
 
 	it("rejects web pages so they cannot replace the app window", () => {
-		expect(isAppSelfNavigation("https://github.com/openvetta/open-vetta", "http://localhost:5173/")).toBe(false);
+		expect(isAppSelfNavigation("https://github.com/addxiaoyi/helvetta", "http://localhost:5173/")).toBe(false);
 		expect(
 			isAppSelfNavigation(
-				"https://github.com/openvetta/open-vetta",
+				"https://github.com/addxiaoyi/helvetta",
 				"file:///Applications/Vetta.app/Contents/Resources/renderer/index.html",
 			),
 		).toBe(false);

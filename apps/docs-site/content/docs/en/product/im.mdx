@@ -5,14 +5,14 @@ description: Configure an IM channel in Settings → Claw by binding, entering c
 
 Messaging channels live in the **Message Channels** area of **Settings → Claw**. The client lists eight transport channels, and WhatsApp is not available yet. Channels differ in how they connect, platform limits, and maturity. Only one **Active channel** works at a time; make sure tasks on the old channel have finished before switching.
 
-After a channel is set up, read [Vetta Claw](/product/claw/) for the main switch, chat model, and session commands.
+After a channel is set up, read [helAxis Claw](/product/claw/) for the main switch, chat model, and session commands.
 
 ## Channel overview
 
 | Channel | How it connects | Platform or prerequisite | Status |
 | --- | --- | --- | --- |
 | Feishu | Scan to set up, or enter App ID / App Secret | Feishu Open Platform and organization permissions | Stable |
-| WeChat | Bind ClawBot by QR | Scan with WeChat and keep Vetta running | Stable |
+| WeChat | Bind ClawBot by QR | Scan with WeChat and keep helAxis running | Stable |
 | Telegram | Bot Token | Create a bot with BotFather; @ it in groups | Available; follow the client form |
 | Slack | Bot Token + App Token | Socket Mode and the required scopes; @ it in channels | Available; follow the client form |
 | Discord | Bot Token | Message Content Intent turned on; @ it in servers | Available; follow the client form |
@@ -20,7 +20,7 @@ After a channel is set up, read [Vetta Claw](/product/claw/) for the main switch
 | WhatsApp | — | — | Not available: selecting it fails to start, use another channel for now |
 | iMessage | Local Messages database and system permissions | macOS only; needs Full Disk Access and Automation | Beta |
 
-"Available" means the client and gateway ship the configuration and transport. Vetta does not guarantee third-party account review, network reachability, or API quotas. If a channel does not appear in your version, the client's list is authoritative.
+"Available" means the client and gateway ship the configuration and transport. helAxis does not guarantee third-party account review, network reachability, or API quotas. If a channel does not appear in your version, the client's list is authoritative.
 
 ## Set up Feishu
 
@@ -28,12 +28,12 @@ On the Feishu card in **Settings → Claw**, click **Set up by QR**, scan with F
 
 1. Click **Set up by QR** on the Feishu card.
 2. Scan with Feishu and confirm the app name and permissions.
-3. When creation succeeds, Vetta switches the active channel to Feishu and connects.
+3. When creation succeeds, helAxis switches the active channel to Feishu and connects.
 4. Search for the bot's name in Feishu and send it a private message.
 
 If your company blocks self-service app creation, ask an administrator to create the bot on Feishu Open Platform and give you the App ID and App Secret, then use **Enter App ID / App Secret manually** at the bottom of the scan dialog.
 
-The bot works only in private chats. Account details stay on this computer (`~/.vetta/desktop-app/im-credentials.json`). If messages do not arrive, check in order: the Claw main switch is on, the active channel is Feishu, and Vetta is still running.
+The bot works only in private chats. Account details stay on this computer (`~/.vetta/desktop-app/im-credentials.json`). If messages do not arrive, check in order: the Claw main switch is on, the active channel is Feishu, and helAxis is still running.
 
 ## Bind WeChat
 
@@ -52,9 +52,9 @@ Every other channel opens from its card in **Settings → Claw → Message Chann
 
 - **Telegram**: get a Bot Token from BotFather. It is a good idea to look up your user ID with @userinfobot and add it to the allowlist; an empty allowlist lets anyone who finds the bot use it.
 - **Slack**: enter both the Bot Token and the App Token, and turn on Socket Mode and the required scopes in the Slack app.
-- **Discord**: create a bot, turn on Message Content Intent, then enter its token in Vetta.
-- **Signal**: install signal-cli with the command the dialog shows, then scan to link Vetta as a device of Signal on your phone. Replies use your own number, so add allowed numbers to the allowlist. Only fill in the service address and E.164 account when you run your own signal-cli service.
-- **iMessage**: in macOS System Settings, grant Vetta access to Messages data and automation control. It needs no Bot Token.
+- **Discord**: create a bot, turn on Message Content Intent, then enter its token in helAxis.
+- **Signal**: install signal-cli with the command the dialog shows, then scan to link helAxis as a device of Signal on your phone. Replies use your own number, so add allowed numbers to the allowlist. Only fill in the service address and E.164 account when you run your own signal-cli service.
+- **iMessage**: in macOS System Settings, grant helAxis access to Messages data and automation control. It needs no Bot Token.
 
 The WhatsApp card is still shown, but the channel is not available yet, and making it the active channel fails to start.
 
@@ -65,4 +65,4 @@ After saving, use **Test Connection** (in the Telegram, Slack, and Discord dialo
 - Treat Bot Tokens, App Tokens, App Secrets, and OAuth state as credentials. Enter them only in Settings, never in tasks, project files, or diagnostics bundles.
 - Stop or wait for the current Claw task before switching the active channel, so replies do not go to the wrong channel.
 - Disconnecting only clears that channel's binding. For a full cleanup, also handle the gateway's local state directory as the client instructs.
-- When any channel stops replying, check the Claw main switch, the active channel, whether Vetta is running, the chat model, and the live logs before narrowing down to the channel itself.
+- When any channel stops replying, check the Claw main switch, the active channel, whether helAxis is running, the chat model, and the live logs before narrowing down to the channel itself.

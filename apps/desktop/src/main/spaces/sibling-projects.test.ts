@@ -13,7 +13,7 @@ import {
 	sameSiblingProjects,
 } from "./sibling-projects.js";
 
-const CODE = { path: "/work/openvetta", name: "openvetta" };
+const CODE = { path: "/work/helvetta", name: "helvetta" };
 const DESIGN = { path: "/work/vetta-design-templates" };
 const DOCS = { path: "/work/docs", name: "文档" };
 const OTHER = { path: "/work/client-a", name: "client-a" };
@@ -87,7 +87,7 @@ describe("resolveSessionSpace", () => {
 	});
 
 	it("matches project paths case- and separator-insensitively like project identity", () => {
-		expect(resolveSessionSpace(MIRROR, ACTIVE, { cwd: "/WORK/OpenVetta/" })?.spaceId).toBe("product");
+		expect(resolveSessionSpace(MIRROR, ACTIVE, { cwd: "/WORK/Helvetta/" })?.spaceId).toBe("product");
 	});
 
 	it("treats a project in the main space as having no space", () => {

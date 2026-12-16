@@ -13,9 +13,9 @@ Global MCP connections are prewarmed after application startup and reused across
 
 ## Project `.mcp.json` compatibility
 
-A `.mcp.json` at the project root (the format used by Claude Code and other tools) is merged into the project layer when read, on equal footing with `.vetta/mcp.json`. For a server defined in both, `.vetta/mcp.json` wins. Vetta never rewrites `.mcp.json`. Both `${VAR}` and `${VAR:-default}` are supported.
+A `.mcp.json` at the project root (the format used by Claude Code and other tools) is merged into the project layer when read, on equal footing with `.vetta/mcp.json`. For a server defined in both, `.vetta/mcp.json` wins. helAxis never rewrites `.mcp.json`. Both `${VAR}` and `${VAR:-default}` are supported.
 
-Entries with `type` set to `sse` (the legacy HTTP+SSE transport) are read as well; entries Vetta cannot recognize are skipped and logged, without affecting the other servers in the file.
+Entries with `type` set to `sse` (the legacy HTTP+SSE transport) are read as well; entries helAxis cannot recognize are skipped and logged, without affecting the other servers in the file.
 
 > A stdio server in a project file runs a local command when that project is opened. Use it only in repositories you trust.
 
@@ -30,7 +30,7 @@ It does not ask when you have already said "only this project" or "all projects"
 
 ## Add an MCP server from the public list
 
-The **Connections** group under **Abilities → Public** lists the MCP servers offered by enabled marketplace sources. By default they come from the built-in Vetta official source; MCP servers from [marketplace sources](/product/abilities/) you add yourself are listed here too. The list you see is the authoritative one.
+The **Connections** group under **Abilities → Public** lists the MCP servers offered by enabled marketplace sources. By default they come from the built-in helAxis official source; MCP servers from [marketplace sources](/product/abilities/) you add yourself are listed here too. The list you see is the authoritative one.
 
 <Steps>
   <Step>
@@ -41,7 +41,7 @@ The **Connections** group under **Abilities → Public** lists the MCP servers o
   <Step>
     ### Complete credentials or authorization
 
-    Enter keys as prompted, finish browser account authorization, or sign in by scanning a QR code with the matching app. Until setup is complete the state is **Setup required**. Some connectors run as a server managed by Vetta on this machine; the first use may download runtime dependencies, and their **Connection settings** accept a proxy address.
+    Enter keys as prompted, finish browser account authorization, or sign in by scanning a QR code with the matching app. Until setup is complete the state is **Setup required**. Some connectors run as a server managed by helAxis on this machine; the first use may download runtime dependencies, and their **Connection settings** accept a proxy address.
   </Step>
   <Step>
     ### Verify in a session

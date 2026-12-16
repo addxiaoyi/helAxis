@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
-import { parsePluginManifest } from "../../packages/plugins/plugin-sdk/src/manifest.ts";
+import { parsePluginManifest } from "../../packages/plugin-sdk/src/manifest.ts";
 import { repoRoot } from "./lib.mjs";
 
 const IGNORED_DIRECTORIES = new Set([

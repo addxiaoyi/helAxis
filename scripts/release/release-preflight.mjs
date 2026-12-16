@@ -6,7 +6,7 @@
  * 必须在推 tag 之前拦住，因为 desktop-release 对版本号对不上的 tag 只会跳过：
  * run 显示成功，什么都没发出去，监视也不会报警。
  *
- * 检查规则是纯函数（evaluatePreflight），git / gh 的事实由 collectFacts 收集，
+ * 检查规则是纯函数（evaluatePreflight），git 的事实由 collectFacts 收集，
  * 测试只喂事实、不碰真实仓库。
  */
 
@@ -14,9 +14,10 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { summarizeReleaseNotes, validateReleaseNotes } from "./release-notes-format.mjs";
+import { releaseTitle, summarizeReleaseNotes, validateReleaseNotes } from "./release-notes-format.mjs";
 import { desktopVersion, inspectReleaseImages, parseReleaseStatus, releaseNotesPath } from "./release-notes.mjs";
 import { classifyBump, latestReleasedVersion, lockfileDesktopVersion } from "./release-version.mjs";
+import { pluginVersionChanges } from "./plugin-source.mjs";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -38,15 +39,14 @@ export function evaluatePreflight(facts) {
 	if (!facts.notes) {
 		problems.push(`缺少发布说明 ${releaseNotesPath(version)}`);
 	} else {
-		const title = /^# Vetta (.+)$/m.exec(facts.notes)?.[1]?.trim();
-		if (title !== version) problems.push(`发布说明标题是「# Vetta ${title ?? "?"}」，应为「# Vetta ${version}」`);
+		const title = /^# (.+)$/m.exec(facts.notes)?.[1]?.trim();
+		const expectedTitle = releaseTitle(version);
+		if (title !== expectedTitle) problems.push(`发布说明标题是「# ${title ?? "?"}」，应为「# ${expectedTitle}」`);
 	}
 
 	// 2. 还没发过
 	if (facts.localTagExists) problems.push(`本地已有 tag ${facts.tag}`);
 	if (facts.remoteTagExists) problems.push(`远端已有 tag ${facts.tag}`);
-	if (facts.githubReleaseExists) problems.push(`GitHub 上已有 Release ${facts.tag}`);
-	if (facts.githubReleaseExists === null) warnings.push("没能查询 GitHub Release（gh 不可用或未登录），这一项没核对");
 	const status = facts.notes ? parseReleaseStatus(facts.notes) : null;
 	if (status && status.state !== "unreleased") {
 		problems.push(`发布说明标着 ${status.state === "released" ? `已于 ${status.date} 发布` : "无状态（按已发布处理）"}`);
@@ -61,10 +61,8 @@ export function evaluatePreflight(facts) {
 		else problems.push(`${message}；确认是有意的，加 --allow-irregular`);
 	}
 
-	// 4. 要发的内容就是 dev 的内容
+	// 4. main 是源码集成与发布分支
 	if (facts.branch !== "main") problems.push(`当前分支是 ${facts.branch || "（游离 HEAD）"}，应在合并好的 main 上运行`);
-	if (!facts.devMerged) problems.push("dev 还没有完整合并进当前 HEAD");
-	if (facts.treeDiffersFromDev) problems.push(`当前 HEAD 与 dev 的文件内容不一致：\n${facts.treeDiffersFromDev}`);
 	if (facts.dirty) problems.push(`工作区有未提交的改动：\n${facts.dirty}`);
 
 	// 5. 发布说明已按双语格式定稿，且 Full Changelog 指向上一版
@@ -76,7 +74,7 @@ export function evaluatePreflight(facts) {
 		problems.push(...notesCheck.problems);
 		warnings.push(...notesCheck.warnings);
 	}
-	// 6. 引用的配图本地都在：它们不进仓库，发版后由 --upload-images 传成 Release 附件
+	// 6. 配图在本地且会随应用离线打包
 	problems.push(...(facts.imageProblems ?? []));
 
 	const bumpText = { patch: "修订号升级", minor: "次版本号升级", major: "主版本号升级", irregular: "跳号", invalid: "版本倒退" }[bump];
@@ -99,19 +97,6 @@ function git(root, args, allowFail = false) {
 	}
 }
 
-function pluginChanges(root, previousTag) {
-	if (!previousTag) return [];
-	const files = git(root, ["ls-files", "packages/plugins/presets/*/plugin.json"]).split(/\r?\n/).filter(Boolean);
-	const changes = [];
-	for (const file of files) {
-		const now = JSON.parse(readFileSync(join(root, file), "utf8"));
-		const before = git(root, ["show", `${previousTag}:${file}`], true);
-		const was = before ? JSON.parse(before).version : null;
-		if (was !== now.version) changes.push(`${now.id ?? file} ${was ?? "新增"} → ${now.version}`);
-	}
-	return changes;
-}
-
 export function collectFacts({ root = repositoryRoot, tag, allowIrregular = false }) {
 	git(root, ["fetch", "--tags", "--quiet", "origin"], true);
 	const packageVersion = desktopVersion(root);
@@ -120,19 +105,9 @@ export function collectFacts({ root = repositoryRoot, tag, allowIrregular = fals
 	const notesFile = join(root, releaseNotesPath(/^\d+\.\d+\.\d+$/.test(version) ? version : packageVersion));
 	const tags = git(root, ["tag", "--list", "v*"]).split(/\r?\n/).filter(Boolean);
 	const latestReleased = latestReleasedVersion(tags.filter((t) => t !== resolvedTag));
-	let githubReleaseExists = null;
-	try {
-		execFileSync("gh", ["release", "view", resolvedTag, "--json", "tagName"], { cwd: root, stdio: "pipe" });
-		githubReleaseExists = true;
-	} catch (error) {
-		const stderr = String(error?.stderr ?? "");
-		githubReleaseExists = /release not found|not found/i.test(stderr) ? false : null;
-	}
 	const notes = existsSync(notesFile) ? readFileSync(notesFile, "utf8") : null;
 	const imageProblems =
 		notes && /^\d+\.\d+\.\d+$/.test(version) ? inspectReleaseImages(version, root, notes).problems : [];
-	const devMerged = git(root, ["merge-base", "--is-ancestor", "dev", "HEAD"], true) !== null;
-	const diff = git(root, ["diff", "--stat", "dev", "HEAD"], true);
 	return {
 		tag: resolvedTag,
 		packageVersion,
@@ -141,18 +116,15 @@ export function collectFacts({ root = repositoryRoot, tag, allowIrregular = fals
 		imageProblems,
 		localTagExists: tags.includes(resolvedTag),
 		remoteTagExists: Boolean(git(root, ["ls-remote", "--tags", "origin", `refs/tags/${resolvedTag}`], true)),
-		githubReleaseExists,
 		latestReleased,
 		allowIrregular,
 		branch: git(root, ["branch", "--show-current"]),
-		devMerged,
-		treeDiffersFromDev: diff || "",
-		dirty: git(root, ["status", "--porcelain", "--untracked-files=no"]),
+		dirty: git(root, ["status", "--porcelain", "--untracked-files=no", "--ignore-submodules=none"]),
 		head: git(root, ["log", "-1", "--format=%h %s"]),
 		commitCount: Number(
 			git(root, ["rev-list", "--count", "--no-merges", latestReleased ? `v${latestReleased}..HEAD` : "HEAD"], true) ?? 0,
 		),
-		pluginChanges: pluginChanges(root, latestReleased ? `v${latestReleased}` : null),
+		pluginChanges: pluginVersionChanges(root, latestReleased ? `v${latestReleased}` : null),
 	};
 }
 

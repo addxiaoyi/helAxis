@@ -1,12 +1,12 @@
-import type { GitHubMarketplaceOrigin, OpenMarketplaceAbility, OpenMarketplaceSourceSnapshot } from "@preload/api";
+import type { MarketplaceOrigin, OpenMarketplaceAbility, OpenMarketplaceSourceSnapshot } from "@preload/api";
 import type { MarketAbility } from "@shared/lib/api";
 import type { AbilityCatalogSource } from "../types";
 
 export type OpenCatalogMarketAbility = MarketAbility & {
 	listed?: boolean;
-	origin: GitHubMarketplaceOrigin;
+	origin: MarketplaceOrigin;
 	configVersion: number;
-	catalogSource: Extract<AbilityCatalogSource, { kind: "github" }>;
+	catalogSource: AbilityCatalogSource;
 };
 
 export type CatalogMarketAbility = MarketAbility & {
@@ -37,12 +37,7 @@ function toMarketAbility(
 		updated_at: snapshot.syncedAt ?? "",
 		origin: ability.origin,
 		configVersion: ability.configVersion,
-		catalogSource: {
-			kind: "github",
-			id: snapshot.sourceId,
-			name: snapshot.source.name,
-			repository: snapshot.repository,
-		},
+		catalogSource: { kind: "bundled", id: snapshot.sourceId, name: snapshot.source.name },
 	};
 }
 
@@ -73,6 +68,7 @@ export function mergeAbilityCatalogs(
 ): MarketAbility[] {
 	const merged: MarketAbility[] = serverAbilities.map(toServerMarketAbility);
 	for (const snapshot of snapshots) {
+		if (snapshot.source.type !== "bundled") continue;
 		for (const ability of snapshot.abilities) {
 			merged.push(toMarketAbility(ability, snapshot));
 		}
@@ -80,9 +76,11 @@ export function mergeAbilityCatalogs(
 	return merged;
 }
 
-export function getOpenCatalogOrigin(ability: MarketAbility): GitHubMarketplaceOrigin | undefined {
-	const candidate = ability as MarketAbility & { origin?: GitHubMarketplaceOrigin };
-	return candidate.origin?.kind === "github-marketplace" ? candidate.origin : undefined;
+export function getOpenCatalogOrigin(ability: MarketAbility): MarketplaceOrigin | undefined {
+	const candidate = ability as MarketAbility & { origin?: MarketplaceOrigin };
+	return candidate.origin?.kind === "bundled-marketplace"
+		? candidate.origin
+		: undefined;
 }
 
 /** Catalog membership enables installation; independent listing only controls discovery. */

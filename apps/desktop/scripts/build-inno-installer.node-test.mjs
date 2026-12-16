@@ -16,7 +16,7 @@ test("refuses to build an installer whose packed version lost the updater config
 	try {
 		const publishConfig = resolveUpdatePublishConfig({
 			VETTA_UPDATE_PROVIDER: "generic",
-			VETTA_UPDATE_URL: "https://releases.openvetta.com/desktop/test",
+			VETTA_UPDATE_URL: "https://updates.helaxis.invalid/desktop/test",
 		});
 		assert.throws(() => assertAppUpdateConfig(sourceDir, version, publishConfig), /updater config missing/);
 		assert.doesNotThrow(() => assertAppUpdateConfig(sourceDir, version, undefined));

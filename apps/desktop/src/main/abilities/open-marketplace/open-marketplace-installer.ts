@@ -1,7 +1,7 @@
 import { chmodSync, cpSync, existsSync, mkdirSync, statSync } from "node:fs";
 import { mkdtemp, rename, rm } from "node:fs/promises";
 import { join } from "node:path";
-import type { GitHubMarketplaceOrigin } from "../../../preload/api-types/abilities.js";
+import type { MarketplaceOrigin } from "../../../preload/api-types/abilities.js";
 import type { InstalledSkill } from "../../skills/skill-service.js";
 import type { AbilityLifecycleLogContext } from "../ability-lifecycle-log.js";
 import type { MarketplaceAbilityManifest } from "./marketplace-schema.js";
@@ -19,7 +19,7 @@ export interface OpenMarketplaceInstallerDependencies {
 		slug: string,
 		version: string,
 		metadata: {
-			origin: GitHubMarketplaceOrigin;
+			origin: MarketplaceOrigin;
 			configVersion: number;
 			catalogId: string;
 			slug: string;
@@ -47,7 +47,7 @@ function ensureDirWritable(dir: string): void {
 export async function installOpenMarketplaceAbility(
 	snapshotRoot: string,
 	ability: OpenMarketplaceSkillManifest,
-	origin: GitHubMarketplaceOrigin,
+	origin: MarketplaceOrigin,
 	dependencies: OpenMarketplaceInstallerDependencies,
 ): Promise<void> {
 	const sourceDir = join(snapshotRoot, ability.source.path);
@@ -95,7 +95,7 @@ export async function installOpenMarketplaceAbility(
 		dependencies.recordInstall(ability.type, ability.slug, ability.version, {
 			origin,
 			configVersion: ability.configVersion,
-			catalogId: `github:${origin.sourceId ?? origin.repository}:${ability.type}:${ability.slug}`,
+			catalogId: `bundled:${origin.sourceId}:${ability.type}:${ability.slug}`,
 			slug: ability.slug,
 		});
 		dependencies.recordEvent({
@@ -107,11 +107,9 @@ export async function installOpenMarketplaceAbility(
 				version: ability.version,
 				installMode: "marketplace",
 				artifactKind: "snapshot-source",
-				...(origin.sourceId ? { marketplaceSourceId: origin.sourceId } : {}),
+				marketplaceSourceId: origin.sourceId,
 				marketplaceName: origin.marketplace,
 				marketplaceVersion: origin.marketplaceVersion,
-				marketplaceRepository: origin.repository,
-				...(origin.ref ? { marketplaceRef: origin.ref } : {}),
 			},
 		});
 	} catch (error) {

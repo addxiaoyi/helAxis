@@ -8,6 +8,7 @@ import AdmZip from "adm-zip";
 import { ipcMain } from "electron";
 import { recordAbilityInstall } from "../abilities/ability-ledger.js";
 import { getBuiltinSkillPaths } from "../builtin-skills.js";
+import { mainT } from "../i18n/index.js";
 import { pluginAgentContributionService } from "../plugins/plugin-catalog.js";
 import { parseFrontmatter, rewriteFrontmatterDescription } from "../skills/skill-frontmatter.js";
 import {
@@ -81,14 +82,10 @@ export function registerSkillsIpc(): () => void {
 		return skills.list(resolvedCwd);
 	});
 
-	/**
-	 * 官方能力市场已随 vetta 服务端下线（ADR-0156）。插件 SDK 的
-	 * `skills.installFromMarket` 仍保留在合同里，这里显式报错而不是静默失败，
-	 * 让调用方知道该改用 GitHub 开放市场。
-	 */
+	/** 插件 SDK 保留按名称安装的合同；当前通过明确提示引导用户导入能力包。 */
 	ipcMain.handle("vetta:skills:install-from-market-slug", async (_event, _type: unknown, slug: unknown) => {
 		assertNonEmptyString(slug, "slug");
-		throw new Error("Vetta 官方能力市场已下线，请使用 GitHub 开放市场");
+		throw new Error(mainT("skills.installFromMarketUnavailable"));
 	});
 
 	ipcMain.handle("vetta:skills:uninstall", async (_event, name: unknown) => {

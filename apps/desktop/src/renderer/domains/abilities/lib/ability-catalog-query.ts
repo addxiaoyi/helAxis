@@ -24,9 +24,9 @@ export interface AbilityCatalogPage {
 	pageCount: number;
 }
 
-/** GitHub 来源只有插件带下载次数，参与排序会把技能与 MCP 整体挤到后面，因此只用于展示。 */
+/** 内置目录没有下载次数，不参与热度排序。 */
 function popularity(item: AbilityItem): number {
-	return item.catalogSource.kind === "github" ? 0 : item.downloadCount;
+	return item.catalogSource.kind === "bundled" ? 0 : item.downloadCount;
 }
 
 /** 只使用不会随安装操作变化的字段排序，避免卡片在操作后跳位。 */
@@ -61,7 +61,11 @@ export function isManuallyInstalledAbility(item: AbilityItem): boolean {
 		);
 	}
 	if (item.type === "mcp") {
-		return !item.fromMarket && item.origin?.kind !== "github-marketplace" && !item.preset;
+		return (
+			!item.fromMarket &&
+			item.origin?.kind !== "bundled-marketplace" &&
+			!item.preset
+		);
 	}
 	return false;
 }
@@ -73,7 +77,7 @@ export function isAbilityListedInDiscover(item: AbilityItem): boolean {
 
 /** 「个人」只展示通用 skill 和手动安装的能力。 */
 export function isAbilityListedInPersonal(item: AbilityItem): boolean {
-	return isUniversalSkill(item) || isManuallyInstalledAbility(item);
+	return (item.installed && item.catalogSource.kind === "retired") || isUniversalSkill(item) || isManuallyInstalledAbility(item);
 }
 
 /** 按分区、关键词与各筛选维度过滤并排序，不分页。 */

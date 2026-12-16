@@ -2,25 +2,25 @@
 	"tray": {
 		"showWindow": "Show Window",
 		"hideWindow": "Hide Window",
-		"quitVetta": "Quit Vetta",
+		"quitVetta": "Quit helAxis",
 		"quit": "Quit",
 		"hideToTray": "Hide to Tray"
 	},
 	"quitConfirmation": {
-		"title": "Quit Vetta?",
+		"title": "Quit helAxis?",
 		"detail": "Saved conversations will be here when you return. Running tasks will stop.",
 		"quit": "Quit",
 		"cancel": "Cancel"
 	},
 	"menu": {
 		"app": {
-			"title": "Vetta",
-			"about": "About Vetta",
+			"title": "helAxis",
+			"about": "About helAxis",
 			"services": "Services",
-			"hide": "Hide Vetta",
+			"hide": "Hide helAxis",
 			"hideOthers": "Hide Others",
 			"unhide": "Show All",
-			"quit": "Quit Vetta"
+			"quit": "Quit helAxis"
 		},
 		"edit": {
 			"title": "Edit",
@@ -61,9 +61,9 @@
 		"remotePairingRequestTitle": "A phone wants to pair",
 		"remotePairingRequest": "{{device}} is asking to connect, code {{code}}. Click to verify and allow.",
 		"remoteScreenPermissionTitle": "A phone wants to see this screen",
-		"remoteScreenPermissionScreen": "{{device}} opened the remote desktop, but Vetta does not have Screen Recording permission yet, so the phone shows nothing. Click to grant it, then restart Vetta.",
-		"remoteScreenPermissionInput": "{{device}} can see the screen, but Vetta does not have Accessibility permission yet, so taps and typing on the phone do nothing. Click to grant it.",
-		"remoteScreenPermissionBoth": "{{device}} opened the remote desktop, but Vetta does not have Screen Recording or Accessibility permission yet. Click to grant them, then restart Vetta."
+		"remoteScreenPermissionScreen": "{{device}} opened the remote desktop, but helAxis does not have Screen Recording permission yet, so the phone shows nothing. Click to grant it, then restart helAxis.",
+		"remoteScreenPermissionInput": "{{device}} can see the screen, but helAxis does not have Accessibility permission yet, so taps and typing on the phone do nothing. Click to grant it.",
+		"remoteScreenPermissionBoth": "{{device}} opened the remote desktop, but helAxis does not have Screen Recording or Accessibility permission yet. Click to grant them, then restart helAxis."
 	},
 	"remote": {
 		"conversationProject": "Conversations"
@@ -72,9 +72,9 @@
 		"openDevTools": "Open Pet DevTools"
 	},
 	"pluginPackage": {
-		"confirmTitle": "Install Vetta Plugin",
+		"confirmTitle": "Install helAxis Plugin",
 		"confirmMessage": "Install and enable {{name}} {{version}}?",
-		"confirmDetail": "File: {{file}}\nPlugin ID: {{id}}\nVersion: {{version}}\n\nPermissions to grant:\n{{permissions}}\n\nCommands to enable:\n{{commands}}\n\nPlugin code runs inside Vetta. Install files only from sources you trust.",
+		"confirmDetail": "File: {{file}}\nPlugin ID: {{id}}\nVersion: {{version}}\n\nPermissions to grant:\n{{permissions}}\n\nCommands to enable:\n{{commands}}\n\nPlugin code runs inside helAxis. Install files only from sources you trust.",
 		"none": "None",
 		"install": "Install and Enable",
 		"cancel": "Cancel",
@@ -82,13 +82,13 @@
 		"installedTitle": "Plugin Installed",
 		"installedMessage": "{{name}} {{version}} is installed and enabled.",
 		"failedTitle": "Plugin Installation Failed",
-		"failedMessage": "{{file}} is not a valid Vetta plugin package or is incompatible with this version."
+		"failedMessage": "{{file}} is not a valid helAxis plugin package or is incompatible with this version."
 	},
 	"mcpOAuth": {
 		"authorizationSuccessful": "Authorization successful",
 		"authorizationFailed": "Authorization failed",
-		"returnToVetta": "You can close this window and return to Vetta.",
-		"closeAndRetry": "You can close this window and try again in Vetta.",
+		"returnToVetta": "You can close this window and return to helAxis.",
+		"closeAndRetry": "You can close this window and try again in helAxis.",
 		"missingAuthorizationCode": "Missing authorization code",
 		"callbackAlreadySettled": "OAuth callback already settled",
 		"callbackTimedOut": "Timed out waiting for OAuth authorization in the browser",
@@ -98,14 +98,14 @@
 		"enterDeviceCode": "Enter this code on the GitHub page, then click Authorize.",
 		"copyCode": "Copy code",
 		"openGitHub": "Open GitHub to authorize",
-		"closeAfterAuthorization": "You can close this window once you have authorized in Vetta.",
+		"closeAfterAuthorization": "You can close this window once you have authorized in helAxis.",
 		"deviceFlowDisabled": "Device code request failed (422). Enable Device Flow in the OAuth or GitHub App settings: {{details}}"
 	},
 	"updater": {
 		"errors": {
 			"developmentUnsupported": "Automatic updates are unavailable in development mode",
 			"configurationUnavailable": "This build has no update source configured",
-			"checkFailed": "Couldn't reach the update server (GitHub). Check your network or proxy and try again, or download the latest version from GitHub.",
+			"checkFailed": "Couldn't reach the update server. Check your network or proxy and try again.",
 			"downloadFailed": "Failed to download the update",
 			"installFailed": "Failed to install the update"
 		}
@@ -117,6 +117,9 @@
 		"previewTitle": "HTML preview · closes after 30 seconds"
 	},
 	"runtime": {
-		"noAvailableModel": "No model is available, so this conversation can't continue yet. Add a model provider in Settings, or connect Vetta in Magpie, then try again."
+		"noAvailableModel": "No model is available. Configure a provider in Settings, then try again."
+	},
+	"skills": {
+		"installFromMarketUnavailable": "Installing by name is unavailable. Import a capability archive instead."
 	}
 }

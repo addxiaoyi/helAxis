@@ -56,8 +56,8 @@
 - [ADR-0023：受信 Renderer Plugin](../../adr/0023-plugins-trusted-in-renderer-no-sandbox.md)
 - [Capability 架构](../../capabilities/README.md)
 - [Capability catalog](../../capabilities/catalog.md)
-- [Plugin SDK context](../../../packages/plugins/plugin-sdk/src/context.ts)
-- [Plugin SDK agent API](../../../packages/plugins/plugin-sdk/src/agent.ts)
+- [Plugin SDK context](../../../packages/plugin-sdk/src/context.ts)
+- [Plugin SDK agent API](../../../packages/plugin-sdk/src/agent.ts)
 - [Agent Plugin tool runtime](../../../packages/coding-agent/src/plugins/runtime/tool-runtime.ts)
 - [Agent Plugin run orchestrator](../../../packages/coding-agent/src/plugins/runtime/run-orchestrator.ts)
 

@@ -3,18 +3,14 @@
  * 只负责取数与刷新，条目组装在 lib/build-ability-items.ts。
  *
  * 首屏策略：本地安装态就绪即结束 loading（列表可出内置/已装项），
- * GitHub 开放市场在后台合并，避免网络把整表挡住转圈。
+ * 随包目录在后台合并，本地安装态先显示。
  */
 import type {
 	AbilityLedger,
-	AddMarketplaceSourceInput,
 	InstalledPlugin,
 	InstalledSkill,
 	LocalAbilityPresentations,
-	MarketplaceSource,
-	OpenMarketplaceCatalog,
 	SkillInfo,
-	UpdateMarketplaceSourceInput,
 } from "@preload/api";
 import { i18n } from "@shared/i18n";
 import type { MarketAbility } from "@shared/lib/api";
@@ -27,10 +23,6 @@ import { useOpenMarketplaceData } from "./useOpenMarketplaceData";
 
 export interface AbilityData {
 	market: MarketAbility[];
-	/** 已配置的 GitHub 市场来源（含内置默认源）。 */
-	marketplaceSources: MarketplaceSource[];
-	marketplaceCatalog: OpenMarketplaceCatalog;
-	refreshMarketplaceSource: (id: string) => Promise<void>;
 	ledger: AbilityLedger;
 	/** 声明了安装后步骤的市场 MCP → 是否已完成，键为 `<sourceId>:<slug>`。 */
 	mcpSetupStatus: Record<string, boolean>;
@@ -45,10 +37,6 @@ export interface AbilityData {
 	refresh: () => void;
 	/** 安装完成后的轻量刷新：只读取本地安装态，不触发市场网络同步。 */
 	refreshLocalInstallState: () => Promise<void>;
-	addMarketplaceSource: (input: AddMarketplaceSourceInput) => Promise<void>;
-	updateMarketplaceSource: (id: string, input: UpdateMarketplaceSourceInput) => Promise<void>;
-	removeMarketplaceSource: (id: string) => Promise<void>;
-	clearMarketplaceSourceCredential: (id: string) => Promise<void>;
 }
 
 export function useAbilityData(): AbilityData {
@@ -158,8 +146,6 @@ export function useAbilityData(): AbilityData {
 
 	return {
 		market,
-		marketplaceSources: open.catalog.sources,
-		marketplaceCatalog: open.catalog,
 		ledger,
 		mcpSetupStatus,
 		skillManifest,
@@ -171,10 +157,5 @@ export function useAbilityData(): AbilityData {
 		error: [...new Set([error, open.error].filter(Boolean))].join(" / ") || null,
 		refresh,
 		refreshLocalInstallState,
-		addMarketplaceSource: open.addSource,
-		updateMarketplaceSource: open.updateSource,
-		removeMarketplaceSource: open.removeSource,
-		clearMarketplaceSourceCredential: open.clearCredential,
-		refreshMarketplaceSource: open.refreshSource,
 	};
 }

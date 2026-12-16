@@ -19,7 +19,7 @@
 		"removeWithProjects": "Remove workspace and projects",
 		"removeTitle": "Remove {{name}}?",
 		"removeDescription": "Removing only the workspace moves its projects and conversations back to the main workspace.",
-		"removalImpact": "Removes {{projects}} projects from Vetta and deletes {{sessions}} standalone conversations and their working directories. Project files and project conversations are kept. {{archived}} archived projects move to the main workspace.",
+		"removalImpact": "Removes {{projects}} projects from helAxis and deletes {{sessions}} standalone conversations and their working directories. Project files and project conversations are kept. {{archived}} archived projects move to the main workspace.",
 		"confirmName": "Type {{name}} to confirm",
 		"running": "Stop these conversations or wait for them to finish before removing the workspace.",
 		"error": "Could not complete the operation. You can try again.",
@@ -224,7 +224,7 @@
 			"newProject": "Create an empty project folder in your workspace. Good for starting from scratch.",
 			"openProject": "Register a folder that already exists on this computer. Files stay where they are; nothing is copied.",
 			"addFromRemoteHost": "Browse a registered SSH host and use one of its folders as a project. Files stay on the remote machine.",
-			"importProject": "Restore a Vetta project zip exported from another computer, sessions included.",
+			"importProject": "Restore a helAxis project zip exported from another computer, sessions included.",
 			"cloneFromGit": "Enter a repository URL to clone the code to this computer and open it as a project."
 		},
 		"back": "Back",
@@ -326,7 +326,7 @@
 		"editorPlaceholder": "Write AGENTS.md project instructions here...",
 		"editorPlaceholderFile": "Write {{file}} project instructions here...",
 		"agentsMdHint": "AGENTS.md defines project-level AI instructions; every session loads this file automatically.",
-		"claudeMdHint": "Vetta also loads CLAUDE.md. If it conflicts with AGENTS.md, AGENTS.md takes priority.",
+		"claudeMdHint": "helAxis also loads CLAUDE.md. If it conflicts with AGENTS.md, AGENTS.md takes priority.",
 		"context": {
 			"title": "Project instructions"
 		},
@@ -415,7 +415,7 @@
 			},
 			"skills": {
 				"title": "Capabilities",
-				"description": "Open the Capabilities page to install skills and connectors that give Vetta more expertise."
+				"description": "Open the Capabilities page to install skills and connectors that give helAxis more expertise."
 			}
 		}
 	},

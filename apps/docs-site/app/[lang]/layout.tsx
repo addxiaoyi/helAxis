@@ -1,4 +1,3 @@
-import { Analytics } from "@vercel/analytics/next";
 import { cn } from "@/lib/cn";
 import { displaySerif } from "@/lib/fonts";
 import { docsI18n, isDocsLanguage, localeConfig } from "@/lib/i18n";
@@ -28,7 +27,6 @@ export default async function RootLayout({ params, children }: { params: Promise
 		>
 			<body className="flex min-h-screen flex-col bg-fd-background text-fd-foreground">
 				{children}
-				<Analytics />
 			</body>
 		</html>
 	);

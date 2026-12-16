@@ -32,3 +32,8 @@
 ## 新增 ADR
 
 取当前最大编号 +1。确认 `docs/adr/` 与上表的空洞编号都未占用该号。
+
+[`ADR-0170`](0170-desktop-distribution-uses-private-ci-and-self-hosted-releases.md)
+记录桌面端切换发行方托管分发与 generic HTTPS 更新源的当前决策，以及已安装客户端的迁移边界。
+
+[`ADR-0171`](0171-helaxis-core-and-plugin-repository-boundary.md) 记录客户端核心仓与插件源码仓的职责边界及首发迁移约定。

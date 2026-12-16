@@ -1,14 +1,7 @@
 #!/usr/bin/env node
 
-/**
- * 发布说明的唯一寻址入口：版本号 → `.github/release-notes/v<version>.md`。
- *
- * 发布流水线拿它做两件事：质量阶段校验文件存在且已按双语格式定稿（缺了就早早失败，
- * 而不是等到签名、公证、四个平台都跑完才发现没有正文可发），发布阶段解析出路径喂给
- * `gh release create --notes-file`。
- */
+/** 发布说明的唯一寻址入口：版本号 → `.github/release-notes/v<version>.md`。 */
 
-import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,8 +9,7 @@ import { releaseNoteImages, validateReleaseNotes } from "./release-notes-format.
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const RELEASE_NOTES_DIR = ".github/release-notes";
-/** 配图的本地暂存处（已 gitignore）：发版后上传为 Release 附件，不进仓库。 */
-const RELEASE_IMAGES_DIR = `${RELEASE_NOTES_DIR}/images`;
+/** 配图的本地暂存处（已 gitignore）；打包时会内嵌进离线版本介绍。 */
 /** 更新弹窗里每个用户都要下载，单张控制在这个量级；像素风/界面截图用无损 WebP 通常不到 200KB。 */
 export const RELEASE_IMAGE_MAX_BYTES = 1024 * 1024;
 
@@ -38,7 +30,7 @@ export function releaseNotesPath(version) {
 export function releaseNotesMissingMessage(version) {
 	return [
 		`Missing release notes for v${version}: ${releaseNotesPath(version)}`,
-		"每个版本都要有发布说明——它就是 GitHub Release 的正文。",
+		"每个版本都需要一份双语发布说明，随应用离线展示。",
 		`新建 ${releaseNotesPath(version)}，写法见 ${RELEASE_NOTES_DIR}/README.md。`,
 	].join("\n");
 }
@@ -50,11 +42,7 @@ export function requireReleaseNotes(version, root = repositoryRoot) {
 	return path;
 }
 
-/**
- * 发布状态标记：标题下一行的一条 HTML 注释。文件会原样作为 GitHub Release 正文，
- * 注释在页面上不显示，却能让人和 agent 不再靠猜 tag 判断「这个版本发没发」。
- * 没有标记的旧文件一律当作已发布：漏标只会拦住发版，不会让人往已发布的说明里续写。
- */
+/** 发布状态标记用于阻止修改或重复发布已完成版本。 */
 const STATUS_PATTERN = /^<!-- release-status: (unreleased|released(?: (\d{4}-\d{2}-\d{2}))?) -->$/m;
 
 export const unreleasedMarker = () => "<!-- release-status: unreleased -->";
@@ -96,6 +84,7 @@ export function requireUnreleasedNotes(version, root = repositoryRoot) {
 export function checkReleaseNotes(version, root = repositoryRoot) {
 	const path = requireUnreleasedNotes(version, root);
 	const { problems } = validateReleaseNotes(readFileSync(join(root, path), "utf8"), { version });
+	problems.push(...inspectReleaseImages(version, root).problems);
 	if (problems.length > 0) {
 		throw new Error(
 			[
@@ -110,7 +99,7 @@ export function checkReleaseNotes(version, root = repositoryRoot) {
 
 export function releaseImagesDir(version) {
 	if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`Invalid release version: ${version}`);
-	return `${RELEASE_IMAGES_DIR}/v${version}`;
+	return `apps/desktop/resources/release-notes/images/v${version}`;
 }
 
 /**
@@ -137,37 +126,6 @@ export function inspectReleaseImages(version, root = repositoryRoot, text = unde
 	}
 	return { images, problems };
 }
-
-function runGh(args) {
-	execFileSync("gh", args, { stdio: "inherit" });
-}
-
-async function urlReachable(url) {
-	for (let attempt = 0; attempt < 3; attempt += 1) {
-		try {
-			const response = await fetch(url, { method: "HEAD", redirect: "follow" });
-			if (response.ok) return true;
-		} catch {}
-		await new Promise((done) => setTimeout(done, 2000));
-	}
-	return false;
-}
-
-/**
- * 发版后把配图传成 Release 附件，再逐个确认地址能打开。没引用配图时什么都不做。
- * Release 由流水线建好之后才能上传；在那之前应用里图片地址 404，按没图处理，不影响正文。
- */
-export async function uploadReleaseImages(version, { root = repositoryRoot, github = runGh, reachable = urlReachable } = {}) {
-	const { images, problems } = inspectReleaseImages(version, root);
-	if (problems.length > 0) throw new Error(problems.join("\n"));
-	if (images.length === 0) return [];
-	github(["release", "upload", `v${version}`, ...images.map((image) => image.path), "--clobber"]);
-	const unreachable = [];
-	for (const image of images) if (!(await reachable(image.url))) unreachable.push(image.url);
-	if (unreachable.length > 0) throw new Error(`上传后仍打不开：\n${unreachable.join("\n")}`);
-	return images;
-}
-
 /** 发版完成后把状态标记改成已发布。只接受明确标着 unreleased 的文件。 */
 export function markReleased(version, date, root = repositoryRoot) {
 	if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error(`Invalid release date: ${date}`);
@@ -190,17 +148,19 @@ function argValue(argv, flag) {
 
 async function main(argv) {
 	const version = argValue(argv, "--version") ?? desktopVersion();
-	// --images：发版前在本地核对配图都在、体积合规；--upload-images：Release 建好后上传配图。
+	// --images 核对配图都在本地且体积合规；打包后配图会随版本介绍离线展示。
 	if (argv.includes("--images")) {
 		const { images, problems } = inspectReleaseImages(version);
 		if (problems.length > 0) throw new Error(problems.join("\n"));
 		if (images.length === 0) console.log(`v${version} 没有配图`);
-		for (const image of images) console.log(`${image.name}  ${Math.round(image.bytes / 1024)}KB  ${image.url}`);
+		for (const image of images) console.log(`${image.name}  ${Math.round(image.bytes / 1024)}KB  ${image.path}`);
 		return;
 	}
-	if (argv.includes("--upload-images")) {
-		const images = await uploadReleaseImages(version);
-		console.log(images.length === 0 ? `v${version} 没有配图，无需上传` : `已上传 ${images.length} 张配图到 v${version}`);
+	if (argv.includes("--stage-images")) {
+		const { images, problems } = inspectReleaseImages(version);
+		if (problems.length > 0) throw new Error(problems.join("\n"));
+		if (images.length === 0) console.log(`v${version} 没有配图`);
+		for (const image of images) console.log(`${image.name}  ${Math.round(image.bytes / 1024)}KB  ${image.path}`);
 		return;
 	}
 	if (argv.includes("--mark-released")) {

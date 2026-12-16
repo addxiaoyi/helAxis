@@ -180,7 +180,7 @@ cd apps/desktop && bun run build:main
 所有 `dist:*` / `pack:*` 命令都会先执行 `bun run validate:pack-env`，而且检查发生在清理旧产物、准备原生依赖和编译之前。`prepare-pack.js` 还会复用同一校验器做第二道防线。检查覆盖：
 
 - 不再接受 `VETTA_SERVER_URL` / `VETTA_SITE_URL`：vetta 服务端已下线（ADR-0156），配置这些变量会直接报错；
-- 两种版本均注册内置 Vetta 官方 GitHub Marketplace；发行方可通过环境变量替换仓库与 ref，配置必须通过 GitHub URL 校验；
+- 能力目录随应用打包，已退役的远程市场配置会直接报错；
 - Windows、macOS、Linux 目标标签、语音开关、生产插件租户；
 - 不再接受 `VETTA_POSTHOG_*` / `VETTA_SENTRY_*`：这两项接入已移除，残留配置会直接报错；
 - macOS 签名、公证与强制验签变量组合。
@@ -193,7 +193,10 @@ bun run dist:opensource
 bun run dist:opensource -- --target dir
 ```
 
-该入口读取 `.env.opensource`，固定使用 GitHub provider，并为客户端更新仓库提供默认值；fork 可在文件或 shell 中覆盖更新 owner、repo。能力 Marketplace 未配置 `VETTA_OPEN_MARKETPLACE_REPOSITORY` 时内置 Vetta 官方源并读取 `gh-pages` 分发；fork 可用该变量替换成自己的仓库，未显式配置 ref 时仍默认读取 `main`。
+该入口读取 `.env.opensource`。需要自动更新的发行包需显式设置 `VETTA_UPDATE_PROVIDER=generic` 和发行方 HTTPS feed `VETTA_UPDATE_URL`；本地 QA 构建允许不配置更新源。
+
+Linux 打包还必须设置发行方的 `VETTA_HOMEPAGE_URL` 和 `VETTA_MAINTAINER_EMAIL`，为安装包提供真实官网与维护者联系信息，不会回退到源码仓库。Windows 和 macOS 包无需这些 Linux 元数据。
+稳定版和测试版分别使用 `desktop-production` 与 `desktop-test` Environment；请在两个 Environment 中都配置这两项 Variables。
 
 需要只生成某一种 Linux 格式时，在 `apps/desktop` 使用独立的 `package:*` 入口；不带格式的入口一次生成正式发布使用的 AppImage、DEB 和 RPM：
 
@@ -221,29 +224,22 @@ Windows ARM64 用 `bun run package:win:arm64`，同样一次生成 Inno、MSI �
 
 这些入口也都有 `:test` 变体，原有 `dist:win:*` 是兼容别名。`latest.yml` 始终只引用支持现有版本目录切换和差分更新的 Inno 安装器；MSI 与 ZIP 是同版本的补充分发制品，不会改写自动更新清单。
 
-正式发布 workflow 会先运行根 `check`、质量脚本测试和 Desktop packaging 测试，全部通过后才启动五个构建任务：Windows 与 macOS 各两个架构、Linux 一个。Windows 每个架构在同一次构建中生成 Inno、MSI 和 ZIP，`latest.yml` 改名为 `latest-win-<arch>.yml` 上传，发布前由 `merge-windows-update-metadata.mjs` 合并回单一 `latest.yml`（x64 在前，旧客户端读顶层 `path` 仍拿到 x64 安装包）；Linux x64 在同一次 electron-builder 调用中生成 AppImage、DEB 和 RPM，避免多个目标分别覆盖更新清单。每个平台构建后都会启动真实 packaged 应用并运行启动与 updater E2E，再校验 updater metadata、hash、blockmap 和可安装内容；MSI/ZIP 会在 Windows 上解包检查版本目录，DEB/RPM 还会分别在 Ubuntu/Fedora 容器中完成真实安装。真正发布到 R2 或 GitHub 后，再由 `verify-update-feed.mjs` 通过公开 URL 检查三平台 metadata 与其引用的安装包是否可读。
+正式发布 workflow 会先运行根 `check`、质量脚本测试和 Desktop packaging 测试，全部通过后才启动五个构建任务：Windows 与 macOS 各两个架构、Linux 一个。Windows 每个架构生成 Inno、MSI 和 ZIP，`latest.yml` 改名为 `latest-win-<arch>.yml` 并在发布前合并（x64 在前）；Linux x64 在同一次 electron-builder 调用中生成 AppImage、DEB 和 RPM。每个平台生成 updater metadata、blockmap 和可安装内容。非发布的手动 workflow 仅向仓库授权成员保留 30 天私有 Actions artifact。tag 与 stable/test 发布把安装包传至发行方配置的 R2 bucket，metadata 先进入 `pending/<版本>/`，全部桌面平台成功后再由 `desktop-promote` 写入 generic HTTPS feed。GitHub Releases 不承载安装包、APK、更新清单或离线发布说明。
 
 ## Desktop 自动更新发布
 
 客户端统一使用 `electron-updater`，更新源由打包时的环境变量决定，与目标操作系统无关：
 
-- `VETTA_UPDATE_PROVIDER=generic`：R2、自建对象存储或任意静态 HTTP/CDN。
-- `VETTA_UPDATE_PROVIDER=github`：公开 GitHub Releases。
-- 未设置 `VETTA_UPDATE_PROVIDER`：默认使用 stable 更新源 `https://releases.openvetta.com/desktop/stable`。
-- `VETTA_UPDATE_PROVIDER=none`：不受支持，打包时直接失败；所有可打包产物都必须有更新源配置。
+- `VETTA_UPDATE_PROVIDER=generic`：发行方 R2、对象存储或静态 HTTPS/CDN feed。
+- 缺少 `VETTA_UPDATE_PROVIDER` 且设置了 `VETTA_UPDATE_URL` 时，构建自动选择 `generic`。
+- 未配置任何更新源时，本地 QA 构建可继续打包；这类构建不接收应用内自动更新。正式发布 workflow 会要求显式配置 HTTPS feed 和对象存储目标。
 
-发布 workflow 的最后一步会执行 `node scripts/verify-update-feed.mjs`：它读取三平台 metadata，确认版本与本次发布版本一致，并对每个引用的安装包执行公开可读性检查。CDN 不支持 HEAD 时会回退到 Range GET。只有不发布的手动构建跳过公开 feed 检查；手动 `test` / `stable` 发布与 tag 发布一样会在上传后执行该检查。
-
-正式环境默认读取：
-
-```text
-https://releases.openvetta.com/desktop/stable
-```
+`desktop-promote` 发布 metadata 后会验证公开 feed 和所有引用的安装包；build-only Actions artifacts 不作为用户下载入口。
 
 ### 使用 test 通道验证真实升级
 
 完整的安装、重启和版本切换验证应使用独立的 `test` 通道，不要覆盖 stable。通过 `desktop-release` 的
-`workflow_dispatch` 选择 `release_target=r2`、`channel=test`，并为升级候选填写递增的 `build_version`
+`workflow_dispatch` 选择 `channel=test`，并为升级候选填写递增的 `build_version`
 （例如当前 test 为 `0.5.46` 时填写 `0.5.47`）。配置会自动切换到 `VETTA_R2_PREFIX_TEST` /
 `VETTA_UPDATE_URL_TEST`，并使用 `desktop-test` Environment；`build_version` 在 stable/default 通道会被拒绝。
 
@@ -266,7 +262,7 @@ electron-builder 会随各平台产物生成更新清单：
 bun run publish:updates:r2
 ```
 
-发布前会按当前目录中的平台清单执行门禁：Windows 在 Windows 上校验 Inno 版本，并分别解包 MSI/ZIP 检查启动器、`current.json` 与版本目录；macOS 校验 `latest-mac.yml`、ZIP、大小、SHA-512 和 blockmap；Linux 普通校验命令兼容只生成 AppImage 的开发/PR 构建，正式发布命令还要求清单同时引用 AppImage、DEB 和 RPM，并检查两个原生包的名称、版本、架构、可执行文件、desktop entry、图标与 `package-type`。在 macOS 正式签名构建中还应设置 `VETTA_REQUIRE_MAC_SIGNATURE=1`，此时会解压 ZIP 并执行 `codesign`、`spctl` 与 `stapler` 校验。也可以单独执行：
+发布前会按当前目录中的平台清单执行门禁：Windows 在 Windows 上校验 Inno 版本，并分别解包 MSI/ZIP 检查启动器、`current.json` 与版本目录；macOS 校验 `latest-mac.yml`、ZIP、大小、SHA-512 和 blockmap；Linux 普通校验命令兼容只生成 AppImage 的开发/PR 构建，正式发布命令还要求清单同时引用 AppImage、DEB 和 RPM，并检查 DEB 的 `Homepage` / `Maintainer`、RPM 的 `URL` / `Packager` 与发布环境配置一致，同时核对原生包名称、版本、架构、可执行文件、desktop entry、图标与 `package-type`。在 macOS 正式签名构建中还应设置 `VETTA_REQUIRE_MAC_SIGNATURE=1`，此时会解压 ZIP 并执行 `codesign`、`spctl` 与 `stapler` 校验。也可以单独执行：
 
 ```bash
 bun run verify:updates:windows
@@ -288,21 +284,21 @@ VETTA_R2_ACCESS_KEY_ID
 VETTA_R2_SECRET_ACCESS_KEY
 VETTA_R2_BUCKET
 VETTA_R2_PREFIX=desktop/stable
-VETTA_UPDATE_URL=https://releases.openvetta.com/desktop/stable
+VETTA_UPDATE_URL=https://releases.example.com/desktop/stable
 ```
 
 脚本解析 `latest*.yml`，发布清单引用的版本化安装包、对应 blockmap，以及与清单版本精确匹配的 Windows MSI/ZIP 补充制品；大文件使用 16 MiB S3 multipart 分片。上传前会读取公开通道的现有清单，拒绝用更低版本覆盖；安装包经公开域名验证可读后才覆盖 `latest*.yml`，避免客户端读到尚未完整发布的版本。R2 自定义域名应对安装包启用长期缓存；`latest*.yml` 保持短缓存，不要被 Cache Everything 规则强制长缓存。
 
-### 发布到 GitHub Releases
+### 发布到发行方对象存储
 
-开源构建使用专用入口。仓库工作流默认将 GitHub Releases 与开源版配对；官方仓库设置 `VETTA_RELEASE_TARGET=r2` 后切到商业版与 R2：
+开源构建使用专用入口；正式发布的更新源必须由发行方配置：
 
 ```bash
 bun run dist:opensource
 ```
 
-Windows 的 Inno Setup 安装包是自定义产物，应由仓库的 release workflow（或 `gh release upload`）连同 `latest.yml`、blockmap、MSI 和 ZIP 上传。各操作系统仍应在对应系统的 CI runner 上构建；它们可以共同上传到同一个 GitHub Release。
+Windows 的 Inno Setup 安装包是自定义产物，应由发行工作流连同 `latest.yml`、blockmap、MSI 和 ZIP 上传至发行方对象存储。各操作系统仍应在对应系统的 CI runner 上构建；安装包、APK 与更新清单通过发行方 HTTPS feed 分发，不汇入代码托管平台的 Release 页面。
 
-工作流的 `workflow_dispatch` 默认只执行三平台构建、校验并保留临时 Artifact；选择 `channel=test` 会发布到隔离的 `desktop-test` R2，选择 `channel=stable` 会在 `desktop-production` Environment 审批后进入与匹配 tag 相同的 R2/GitHub 发布 Job。生产 tag 仍必须是 `v<package-version>`；其它 `v*` tag 经轻量 scope Job 判定后跳过打包。所有会发布的构建都要求 macOS 签名与公证。GitHub Release 已经公开后不允许 CI 用 `--clobber` 修改，只能恢复尚未公开的 draft。
+工作流的 build-only `workflow_dispatch` 保留 30 天的私有 Actions artifact，不上传面向用户的安装包。选择 `channel=test` 会发布到隔离的 `desktop-test` R2；选择 `channel=stable` 会在 `desktop-production` Environment 审批后发布到对应对象存储。生产 tag 必须是 `v<package-version>`；其它 `v*` tag 经轻量 scope job 判定后跳过打包。正式 macOS 构建要求签名与公证。
 
 打包时会从本包 `CHANGELOG.md` 提取与当前版本完全匹配的 `## [version]` 区段作为更新说明。正式发布必须先完成 Changelog 定版；找不到版本区段的本地 QA 构建只告警并省略更新说明。

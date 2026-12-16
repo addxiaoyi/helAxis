@@ -1,7 +1,8 @@
 import { ImageResponse } from "next/og";
+import { getSiteOrigin, site } from "../site";
 
 export const socialImageSize = { width: 1200, height: 630 };
-export const socialImageAlt = "Vetta Documentation";
+export const socialImageAlt = `${site.name} Documentation`;
 export const socialImageContentType = "image/png";
 
 export function createSocialImage(): ImageResponse {
@@ -45,7 +46,7 @@ export function createSocialImage(): ImageResponse {
 						color: "#dd6b55",
 					}}
 				>
-					VETTA
+					{site.name}
 				</div>
 				<div
 					style={{
@@ -92,7 +93,7 @@ export function createSocialImage(): ImageResponse {
 					letterSpacing: 1,
 				}}
 			>
-				<div style={{ display: "flex" }}>docs.openvetta.com</div>
+				<div style={{ display: "flex" }}>{new URL(getSiteOrigin()).host}</div>
 				<div style={{ display: "flex", color: "#dd6b55", letterSpacing: 3 }}>LOCAL FIRST</div>
 			</div>
 		</div>,

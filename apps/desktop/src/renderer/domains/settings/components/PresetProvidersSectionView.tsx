@@ -18,6 +18,8 @@ export function PresetProvidersSectionView({ model }: { model: PresetProvidersSe
 					key={row.id}
 					row={row}
 					draftKey={model.draftKeys[row.id] ?? ""}
+					gatewayUrl={model.gatewayUrl}
+					onGatewayUrlChange={model.onGatewayUrlChange}
 					saving={model.saving}
 					labels={model.labels}
 					onToggleExpanded={model.onToggleExpanded}

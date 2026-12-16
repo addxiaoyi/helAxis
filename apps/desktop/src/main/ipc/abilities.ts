@@ -2,9 +2,7 @@ import { app, BrowserWindow, ipcMain } from "electron";
 import type {
 	AbilityInstallMetadata,
 	AbilityInstallOrigin,
-	AddMarketplaceSourceInput,
 	OpenMarketplaceMcpRuntimeProgress,
-	UpdateMarketplaceSourceInput,
 } from "../../preload/api-types/abilities.js";
 import { readAbilityLedger, recordAbilityInstall } from "../abilities/ability-ledger.js";
 import { DEFAULT_MARKETPLACE_SOURCE_ID } from "../abilities/open-marketplace/official-marketplace-source.js";
@@ -18,54 +16,6 @@ function requireString(value: unknown, field: string): string {
 	return value;
 }
 
-const MAX_MARKETPLACE_CREDENTIAL_LENGTH = 1024;
-
-function parseMarketplaceCredential(value: unknown): string | undefined {
-	if (value === undefined) return undefined;
-	if (typeof value !== "string") throw new Error("credential must be a string");
-	if (value.length > MAX_MARKETPLACE_CREDENTIAL_LENGTH) throw new Error("credential is too long");
-	return value;
-}
-
-function parseAddSourceInput(value: unknown): AddMarketplaceSourceInput {
-	if (value == null || typeof value !== "object" || Array.isArray(value)) {
-		throw new Error("addMarketplaceSource requires an input object");
-	}
-	const input = value as Record<string, unknown>;
-	if (input.name !== undefined && typeof input.name !== "string") throw new Error("name must be a string");
-	if (input.ref !== undefined && typeof input.ref !== "string") throw new Error("ref must be a string");
-	const credential = parseMarketplaceCredential(input.credential);
-	return {
-		repository: requireString(input.repository, "repository"),
-		...(typeof input.name === "string" ? { name: input.name } : {}),
-		...(typeof input.ref === "string" ? { ref: input.ref } : {}),
-		...(credential === undefined ? {} : { credential }),
-	};
-}
-
-function parseUpdateSourceInput(value: unknown): UpdateMarketplaceSourceInput {
-	if (value == null || typeof value !== "object" || Array.isArray(value)) {
-		throw new Error("updateMarketplaceSource requires an input object");
-	}
-	const input = value as Record<string, unknown>;
-	if (input.name !== undefined && typeof input.name !== "string") throw new Error("name must be a string");
-	if (input.ref !== undefined && typeof input.ref !== "string") throw new Error("ref must be a string");
-	if (input.enabled !== undefined && typeof input.enabled !== "boolean") {
-		throw new Error("enabled must be a boolean");
-	}
-	if (input.autoUpdate !== undefined && typeof input.autoUpdate !== "boolean") {
-		throw new Error("autoUpdate must be a boolean");
-	}
-	const credential = parseMarketplaceCredential(input.credential);
-	return {
-		...(typeof input.name === "string" ? { name: input.name } : {}),
-		...(typeof input.ref === "string" ? { ref: input.ref } : {}),
-		...(typeof input.enabled === "boolean" ? { enabled: input.enabled } : {}),
-		...(typeof input.autoUpdate === "boolean" ? { autoUpdate: input.autoUpdate } : {}),
-		...(credential === undefined ? {} : { credential }),
-	};
-}
-
 function parseAbilityInstallOrigin(value: unknown): AbilityInstallOrigin | undefined {
 	if (value === undefined) return undefined;
 	if (value == null || typeof value !== "object" || Array.isArray(value)) {
@@ -73,14 +23,20 @@ function parseAbilityInstallOrigin(value: unknown): AbilityInstallOrigin | undef
 	}
 	const origin = value as Record<string, unknown>;
 	if (origin.kind === "server") return { kind: "server" };
-	if (origin.kind !== "github-marketplace") throw new Error("origin kind is invalid");
+	if (origin.kind === "bundled-marketplace") {
+		return {
+			kind: "bundled-marketplace",
+			sourceId: requireString(origin.sourceId, "origin.sourceId"),
+			marketplace: requireString(origin.marketplace, "origin.marketplace"),
+			marketplaceVersion: requireString(origin.marketplaceVersion, "origin.marketplaceVersion"),
+		};
+	}
+	if (origin.kind !== "retired-marketplace") throw new Error("origin kind is invalid");
 	return {
-		kind: "github-marketplace",
+		kind: "retired-marketplace",
 		...(origin.sourceId === undefined ? {} : { sourceId: requireString(origin.sourceId, "origin.sourceId") }),
 		marketplace: requireString(origin.marketplace, "origin.marketplace"),
 		marketplaceVersion: requireString(origin.marketplaceVersion, "origin.marketplaceVersion"),
-		repository: requireString(origin.repository, "origin.repository"),
-		...(origin.ref === undefined ? {} : { ref: requireString(origin.ref, "origin.ref") }),
 	};
 }
 
@@ -132,22 +88,6 @@ export function registerAbilitiesIpc(): () => void {
 	});
 	ipcMain.handle("vetta:abilities:list-open-marketplaces", () => openMarketplace.list());
 	ipcMain.handle("vetta:abilities:refresh-open-marketplaces", () => openMarketplace.refresh());
-	ipcMain.handle("vetta:abilities:list-marketplace-sources", () => openMarketplace.listSources());
-	ipcMain.handle("vetta:abilities:add-marketplace-source", (_event, input: unknown) =>
-		openMarketplace.addSource(parseAddSourceInput(input)),
-	);
-	ipcMain.handle("vetta:abilities:update-marketplace-source", (_event, id: unknown, input: unknown) =>
-		openMarketplace.updateSource(requireString(id, "id"), parseUpdateSourceInput(input)),
-	);
-	ipcMain.handle("vetta:abilities:clear-marketplace-source-credential", (_event, id: unknown) =>
-		openMarketplace.clearSourceCredential(requireString(id, "id")),
-	);
-	ipcMain.handle("vetta:abilities:remove-marketplace-source", (_event, id: unknown) =>
-		openMarketplace.removeSource(requireString(id, "id")),
-	);
-	ipcMain.handle("vetta:abilities:refresh-marketplace-source", (_event, id: unknown) =>
-		openMarketplace.refreshSource(requireString(id, "id")),
-	);
 	ipcMain.handle(
 		"vetta:abilities:install-open-ability",
 		async (_event, type: unknown, slug: unknown, sourceId: unknown) => {
@@ -192,7 +132,7 @@ export function registerAbilitiesIpc(): () => void {
 				...parsedMetadata,
 				runtimeName,
 			});
-			if (parsedMetadata?.origin?.kind === "github-marketplace") {
+			if (parsedMetadata?.origin?.kind === "bundled-marketplace") {
 				const origin = parsedMetadata.origin;
 				recordAppMonitorEvent(
 					{
@@ -209,8 +149,6 @@ export function registerAbilitiesIpc(): () => void {
 						...(origin.sourceId ? { marketplaceSourceId: origin.sourceId } : {}),
 						marketplaceName: origin.marketplace,
 						marketplaceVersion: origin.marketplaceVersion,
-						marketplaceRepository: origin.repository,
-						...(origin.ref ? { marketplaceRef: origin.ref } : {}),
 					},
 				);
 			}
@@ -227,12 +165,6 @@ export function registerAbilitiesIpc(): () => void {
 		ipcMain.removeHandler("vetta:abilities:list-open-marketplaces");
 		ipcMain.removeHandler("vetta:abilities:refresh-open-marketplaces");
 		ipcMain.removeHandler("vetta:abilities:get-open-mcp-setup-status");
-		ipcMain.removeHandler("vetta:abilities:list-marketplace-sources");
-		ipcMain.removeHandler("vetta:abilities:add-marketplace-source");
-		ipcMain.removeHandler("vetta:abilities:update-marketplace-source");
-		ipcMain.removeHandler("vetta:abilities:clear-marketplace-source-credential");
-		ipcMain.removeHandler("vetta:abilities:remove-marketplace-source");
-		ipcMain.removeHandler("vetta:abilities:refresh-marketplace-source");
 		ipcMain.removeHandler("vetta:abilities:install-open-ability");
 		ipcMain.removeHandler("vetta:abilities:prepare-open-mcp-ability");
 		ipcMain.removeHandler("vetta:abilities:remove-open-mcp-runtime");

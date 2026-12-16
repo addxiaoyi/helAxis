@@ -1,5 +1,5 @@
 name: Bug report
-description: Something is not working as expected in Open Vetta.
+description: Something is not working as expected in helAxis.
 title: "[Bug]: "
 labels: ["bug"]
 body:
@@ -8,11 +8,11 @@ body:
       value: |
         Thanks for the report. A reproducible description is much faster to fix.
 
-        提交前请先搜索 [open issues](https://github.com/openvetta/open-vetta/issues?q=is%3Aissue) 和 [Discussions](https://github.com/openvetta/open-vetta/discussions)。用法问题请走 Discussions，不要开 Issue。
+        提交前先搜索当前仓库已有的缺陷记录。用法问题请走仓库提供的讨论渠道。
 
         Before you submit:
-        - Search [open issues](https://github.com/openvetta/open-vetta/issues?q=is%3Aissue) and [Discussions](https://github.com/openvetta/open-vetta/discussions).
-        - Usage questions belong in Discussions, not here.
+        - Search existing reports in this repository first.
+        - Send usage questions through its discussion channel.
         - Do not paste API keys, tokens, cookies, or private files.
 
   - type: checkboxes
@@ -20,7 +20,7 @@ body:
     attributes:
       label: Before you submit
       options:
-        - label: I searched existing issues and Discussions; this is not a duplicate.
+        - label: I searched the existing reports in this repository and confirmed this is not a duplicate.
           required: true
         - label: I replaced placeholder text with the real behavior, steps, expected result, and version.
           required: true
@@ -42,7 +42,7 @@ body:
       label: Steps to reproduce
       description: Minimal steps that reliably reproduce the problem.
       placeholder: |
-        1. Open Open Vetta
+        1. Open helAxis
         2. …
         3. See error
     validations:
@@ -59,7 +59,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Open Vetta version
+      label: helAxis version
       description: Settings → General, or `apps/desktop/package.json` if you built from source.
       placeholder: e.g. 0.5.41
     validations:
@@ -70,7 +70,7 @@ body:
     attributes:
       label: How did you install it?
       options:
-        - Official installer (openvetta.com)
+        - helAxis official download
         - Built from source (lite)
         - Built from source
         - Other

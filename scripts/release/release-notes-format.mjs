@@ -1,14 +1,18 @@
 /**
  * 双语发布说明的格式定义与校验：`.github/release-notes/v<version>.md`。
  *
- * 这份文件同时是 GitHub Release 正文和安装包里的「本版本功能」，读者是用户而不是
- * 维护者。所以格式被固定成「## English」+「## 中文」两段、每段最多几条、每条一句
+ * 这份文件随安装包离线展示，读者是用户而不是维护者。格式固定为「## English」
+ * +「## 中文」两段、每段最多几条、每条一句。
  * 用户能看到的变化——发版前的机器门禁读的就是这里的规则，不靠人自觉。
  *
  * 开发流水不写在这里：commit 与 PR 描述是维护者的记录，取用方式见 README。
  */
 
 export const RELEASE_NOTE_LANGUAGES = ["en", "zh"];
+
+export function releaseTitle(version) {
+	return `helAxis ${version}`;
+}
 
 /** 允许的小节，中英各一套；「升级注意」只在有破坏性变更或迁移成本时才写。 */
 export const SECTION_LABELS = {
@@ -25,28 +29,10 @@ export const LIMITS = {
 	imagesPerLanguage: 3,
 };
 
-/**
- * 配图托管在 GitHub Release 附件里，不进仓库也不进安装包；地址由 tag 与文件名决定，
- * 写说明时就能定下来，发版后再上传。应用里加载不出来时整张图隐藏，正文照常可读。
- */
-export const RELEASE_IMAGE_BASE = "https://github.com/openvetta/open-vetta/releases/download";
 export const RELEASE_IMAGE_NAME = /^[A-Za-z0-9][\w.-]*\.(?:webp|png|jpe?g|gif|avif)$/i;
 
 /** 单独成行的图片：`![说明](地址)`，或外面再包一层链接 `[![说明](地址)](链接)`。 */
 const IMAGE_LINE = /^(?:\[)?!\[([^\]]*)\]\((\S+?)\)(?:\]\((\S+?)\))?$/;
-
-/** 地址是本仓库某个 tag 下的 Release 附件时，返回 { tag, name }。 */
-export function parseReleaseImageUrl(url) {
-	const prefix = `${RELEASE_IMAGE_BASE}/`;
-	if (!String(url).startsWith(prefix)) return null;
-	const [tag, name, ...rest] = String(url).slice(prefix.length).split("/");
-	if (rest.length > 0 || !/^v\d+\.\d+\.\d+$/.test(tag ?? "") || !RELEASE_IMAGE_NAME.test(name ?? "")) return null;
-	return { tag, name };
-}
-
-export function releaseImageUrl(version, name) {
-	return `${RELEASE_IMAGE_BASE}/v${version}/${name}`;
-}
 
 const LANGUAGE_BY_HEADING = new Map([
 	["english", "en"],
@@ -106,6 +92,7 @@ export function parseReleaseNotes(text) {
 		languages: { en: emptyLanguage(), zh: emptyLanguage() },
 		strayHeadings: [],
 		strayBullets: [],
+		strayLinks: [],
 		strayImages: [],
 	};
 	let language = null;
@@ -115,12 +102,15 @@ export function parseReleaseNotes(text) {
 		line += 1;
 		const trimmed = raw.trimEnd();
 		if (!trimmed.trim()) continue;
+		for (const match of trimmed.matchAll(/\[[^\]]+\]\((https?:\/\/[^\s)]+)\)|(?<!\()https?:\/\/[^\s<)]+/gi)) {
+			parsed.strayLinks.push({ url: match[1] ?? match[0], line });
+		}
 
 		const title = /^# (.+)$/.exec(trimmed);
 		if (title) {
 			if (!language) {
 				parsed.title = title[1].trim();
-				parsed.version = /^Vetta (\d+\.\d+\.\d+)$/.exec(parsed.title)?.[1] ?? null;
+				parsed.version = /^(?:helAxis|Vetta) (\d+\.\d+\.\d+)$/.exec(parsed.title)?.[1] ?? null;
 			}
 			continue;
 		}
@@ -195,7 +185,7 @@ export function validateReleaseNotes(text, { version, previousTag } = {}) {
 	const warnings = [];
 
 	if (!parsed.hasLanguageHeadings) {
-		problems.push("发布说明要分 `## English` 与 `## 中文` 两段（英文在上）：两段同现于 GitHub，应用内按界面语言只显示一段");
+		problems.push("发布说明要分 `## English` 与 `## 中文` 两段（英文在上），应用内按界面语言只显示一段");
 	}
 
 	for (const stray of parsed.strayHeadings) {
@@ -205,6 +195,9 @@ export function validateReleaseNotes(text, { version, previousTag } = {}) {
 	}
 	for (const stray of parsed.strayBullets) {
 		problems.push(`第 ${stray.line} 行的条目不在任何小节里；放进 新增 / 改进 / 修复 / 升级注意 之下`);
+	}
+	for (const link of parsed.strayLinks) {
+		problems.push(`第 ${link.line} 行包含外部链接 ${link.url}；发布说明使用本地文件和文本`);
 	}
 
 	for (const stray of parsed.strayImages) {
@@ -221,13 +214,8 @@ export function validateReleaseNotes(text, { version, previousTag } = {}) {
 			if (!image.alt) {
 				problems.push(`第 ${image.line} 行的配图缺少说明文字 \`![说明](地址)\`：图片加载不出来、读屏时靠它`);
 			}
-			const target = parseReleaseImageUrl(image.url);
-			if (!target) {
-				problems.push(
-					`第 ${image.line} 行的配图地址 ${image.url} 不是本仓库的 Release 附件；写成 ${RELEASE_IMAGE_BASE}/v<版本>/<文件名>.webp`,
-				);
-			} else if (version && target.tag !== `v${version}`) {
-				problems.push(`第 ${image.line} 行的配图指向 ${target.tag}，应为本版 v${version} 的附件`);
+			if (/^https?:\/\//i.test(image.url)) {
+				problems.push(`第 ${image.line} 行的配图包含外部链接；请将图片放入发布说明目录并使用相对路径`);
 			}
 		}
 		if (block.total > LIMITS.itemsPerLanguage) {
@@ -266,15 +254,16 @@ export function validateReleaseNotes(text, { version, previousTag } = {}) {
 	}
 
 	if (!parsed.footerUrl) {
-		problems.push(
-			"文末缺一行 `**Full Changelog**: https://github.com/openvetta/open-vetta/compare/v<上一版>...v<版本>`：这是维护者查看全部改动的入口",
-		);
+		problems.push("发布说明末尾缺少 `**Full Changelog**: <previous>...<current>`：填写本地版本对比范围");
 	} else {
-		if (version && !parsed.footerUrl.endsWith(`...v${version}`)) {
-			problems.push(`Full Changelog 的终点应是 v${version}，现在是 ${parsed.footerUrl}`);
+		const comparison = /^(?:v)?(\d+\.\d+\.\d+)\.\.\.(?:v)?(\d+\.\d+\.\d+)$/.exec(parsed.footerUrl);
+		if (!comparison) {
+			problems.push("Full Changelog 只填写本地版本范围，例如 `0.6.48...0.6.49`，不要附加 URL");
+		} else if (version && comparison[2] !== version) {
+			problems.push(`Full Changelog 的终点应是 v${version}，现在是 ${comparison[2]}`);
 		}
-		if (previousTag && !parsed.footerUrl.includes(`/${previousTag}...`)) {
-			problems.push(`Full Changelog 的起点应是上一版 ${previousTag}，现在是 ${parsed.footerUrl}`);
+		if (comparison && previousTag && comparison[1] !== previousTag.replace(/^v/, "")) {
+			problems.push(`Full Changelog 的起点应是上一版 ${previousTag}，现在是 ${comparison[1]}`);
 		}
 	}
 
@@ -283,13 +272,14 @@ export function validateReleaseNotes(text, { version, previousTag } = {}) {
 	return { problems, warnings, stats };
 }
 
-/** 说明里引用的配图，按出现顺序去重；只认本仓库 Release 附件的地址。 */
+/** 说明里引用的配图，按出现顺序去重；只认随 Desktop 安装包打包的本地图片。 */
 export function releaseNoteImages(text) {
 	const parsed = parseReleaseNotes(text);
 	const seen = new Map();
 	for (const image of [...parsed.languages.en.images, ...parsed.languages.zh.images, ...parsed.strayImages]) {
-		const target = parseReleaseImageUrl(image.url);
-		if (target && !seen.has(image.url)) seen.set(image.url, { ...target, url: image.url });
+		if (RELEASE_IMAGE_NAME.test(image.url) && !image.url.includes("/") && !seen.has(image.url)) {
+			seen.set(image.url, { name: image.url });
+		}
 	}
 	return [...seen.values()];
 }
@@ -306,16 +296,11 @@ export function summarizeReleaseNotes(text) {
 	return `${zhText}/ English ${parsed.languages.en.total} 条${imageCount > 0 ? `，配图 ${imageCount} 张` : ""}`;
 }
 
-const COMPARE_BASE = "https://github.com/openvetta/open-vetta/compare";
-const COMMITS_BASE = "https://github.com/openvetta/open-vetta/commits";
-
 /** 开新版本时的空骨架：结构给全，条目留空，靠发版前的门禁逼着补。 */
 export function releaseNoteTemplate({ version, previousVersion = null }) {
-	const footer = previousVersion
-		? `**Full Changelog**: ${COMPARE_BASE}/v${previousVersion}...v${version}`
-		: `**Full Changelog**: ${COMMITS_BASE}/v${version}`;
+	const footer = previousVersion ? `**Full Changelog**: ${previousVersion}...${version}` : "";
 	return [
-		`# Vetta ${version}`,
+		`# ${releaseTitle(version)}`,
 		"<!-- release-status: unreleased -->",
 		"",
 		"## English",

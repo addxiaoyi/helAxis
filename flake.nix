@@ -1,5 +1,5 @@
 {
-  description = "Vetta desktop for NixOS";
+  description = "helAxis desktop for NixOS";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
@@ -8,14 +8,20 @@
     let
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
-      vetta = pkgs.callPackage ./apps/desktop/nix/package.nix { };
+      releaseUrl = builtins.getEnv "HELAXIS_RELEASE_URL";
+      releaseHash = builtins.getEnv "HELAXIS_RELEASE_HASH";
+      releaseConfigured = releaseUrl != "" && releaseHash != "";
+      version = (builtins.fromJSON (builtins.readFile ./apps/desktop/package.json)).version;
+      helAxis = pkgs.callPackage ./apps/desktop/nix/package.nix { inherit releaseHash releaseUrl version; };
     in
     {
-      packages.${system} = {
-        inherit vetta;
-        default = vetta;
+      packages.${system} = pkgs.lib.optionalAttrs releaseConfigured {
+        inherit helAxis;
+        default = helAxis;
       };
 
-      checks.${system}.sandbox = pkgs.callPackage ./apps/desktop/nix/sandbox-test.nix { inherit vetta; };
+      checks.${system} = pkgs.lib.optionalAttrs releaseConfigured {
+        sandbox = pkgs.callPackage ./apps/desktop/nix/sandbox-test.nix { inherit helAxis; };
+      };
     };
 }

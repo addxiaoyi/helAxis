@@ -12,6 +12,7 @@ import { getAppLogger } from "./logger.js";
 export const WINDOWS_APP_USER_MODEL_ID = "com.vetta.desktop";
 
 const EXECUTABLE_NAME = "Vetta.exe";
+const DISPLAY_NAME = "helAxis";
 
 export interface WindowsInstallPaths {
 	execPath: string;
@@ -114,11 +115,15 @@ export function initWindowsTaskbarIdentity(): { repairShortcuts(): Promise<void>
 	const localAppData = process.env.LOCALAPPDATA;
 	if (process.platform !== "win32" || !app.isPackaged || !localAppData) return undefined;
 
-	const startMenuDir = win32.join(app.getPath("appData"), "Microsoft", "Windows", "Start Menu", "Programs", "Vetta");
+	const programsDir = win32.join(app.getPath("appData"), "Microsoft", "Windows", "Start Menu", "Programs");
+	const startMenuDir = win32.join(programsDir, DISPLAY_NAME);
+	const legacyMenuDir = win32.join(programsDir, "Vetta");
 	const launcher = resolveWindowsLauncher({
 		execPath: process.execPath,
 		localAppData,
-		startMenuTarget: readShortcutTarget(win32.join(startMenuDir, "Vetta.lnk")),
+		startMenuTarget:
+			readShortcutTarget(win32.join(startMenuDir, `${DISPLAY_NAME}.lnk`)) ??
+			readShortcutTarget(win32.join(legacyMenuDir, "Vetta.lnk")),
 	});
 	app.setAppUserModelId(WINDOWS_APP_USER_MODEL_ID);
 	if (!launcher) return undefined;
@@ -129,7 +134,7 @@ export function initWindowsTaskbarIdentity(): { repairShortcuts(): Promise<void>
 			appIconPath: launcher.path,
 			appIconIndex: 0,
 			relaunchCommand: `"${launcher.path}"`,
-			relaunchDisplayName: "Vetta",
+			relaunchDisplayName: DISPLAY_NAME,
 		});
 	});
 
@@ -146,7 +151,8 @@ export function initWindowsTaskbarIdentity(): { repairShortcuts(): Promise<void>
 			// 旧版本固定出来的快捷方式可能叫 Electron.lnk，任务栏目录不能按名字筛。
 			await repairShortcutsIn(pinnedDir, /\.lnk$/i, launcher);
 			await repairShortcutsIn(startMenuDir, /\.lnk$/i, launcher);
-			await repairShortcutsIn(app.getPath("desktop"), /vetta.*\.lnk$/i, launcher);
+			await repairShortcutsIn(legacyMenuDir, /\.lnk$/i, launcher);
+			await repairShortcutsIn(app.getPath("desktop"), /(?:helaxis|vetta).*\.lnk$/i, launcher);
 		},
 	};
 }

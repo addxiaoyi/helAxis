@@ -6,7 +6,7 @@
 
 ## 背景
 
-「设置 → Agent 配置 → 图片」的下拉只列出已注册的媒体 Provider，实际只有内置的 `desktop-app:vetta` 网关 Provider。用户要用自己的生图服务（官方 OpenAI、聚合站、自建网关）无处可填（openvetta/open-vetta#75、openvetta/open-vetta#71）。
+「设置 → Agent 配置 → 图片」的下拉只列出已注册的媒体 Provider，实际只有内置的 `desktop-app:vetta` 网关 Provider。用户要用自己的生图服务（官方 OpenAI、聚合站、自建网关）无处可填（addxiaoyi/helvetta#75、addxiaoyi/helvetta#71）。
 
 此前撤掉「自定义 API」的理由有两条：客户端不应持有 key；一旦允许自带 key，客户端就要自养一套 provider 适配，而改图协议各家不同，与服务端已有适配形成长期双维护。项目负责人评估后决定：**只在 OpenAI 兼容这一种协议上放开**，其余协议仍不支持。
 

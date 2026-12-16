@@ -11,7 +11,7 @@ description: Choose the package that matches your system, upgrade, and move proj
 
 ## Choose the installation source
 
-Get the installer that matches the current operating system and architecture from the [download page](https://openvetta.com/download). The repository targets Windows, macOS, and Linux; a platform or architecture missing from the download page has no substitute package.
+Get the installer that matches the current operating system and architecture from the distributor. Desktop builds target Windows, macOS, and Linux; a platform or architecture the distributor does not provide has no substitute package.
 
 macOS has separate Apple silicon (arm64) and Intel (x64) builds. Pick the one for your processor.
 
@@ -35,8 +35,8 @@ sudo apt install "./vetta_${VERSION}_amd64.deb"
 sudo dnf install --nogpgcheck "./vetta-${VERSION}.x86_64.rpm"
 
 # AppImage
-chmod +x "./Vetta-${VERSION}.AppImage"
-"./Vetta-${VERSION}.AppImage"
+chmod +x "./helAxis-${VERSION}.AppImage"
+"./helAxis-${VERSION}.AppImage"
 ```
 
 The DEB and RPM files are distributed directly over HTTPS rather than through an APT or DNF repository. After installation, the app updater keeps using the same package format.
@@ -45,7 +45,7 @@ Developers running the desktop app from source need Bun 1.3+ and Node.js 20+ and
 
 ## In-app updates
 
-Vetta checks for new versions periodically in the background, and you can click **Check for Updates** under **Settings → General**. After a new version downloads, restart Vetta to apply it. The update dialog shows what the version brings, and lists the notes of every version in between when you skip several. Packages and release notes come from the project's [GitHub Releases](https://github.com/openvetta/open-vetta/releases).
+helAxis checks for new versions periodically in the background, and you can click **Check for Updates** under **Settings → General**. After a new version downloads, restart helAxis to apply it. The update dialog shows what the version brings, and lists the notes of every version in between when you skip several. Packages and release notes come from the update source configured for that build.
 
 Windows `.msi` and `.zip` installations do not update automatically; get the new version from the download page and install or replace it manually. Development builds run from source do not update automatically either.
 
@@ -56,7 +56,7 @@ Windows `.msi` and `.zip` installations do not update automatically; get the new
   <li>No task, batch task, or knowledge-base processing is still running.</li>
   <li>Important sessions have finished writing and are not retrying or waiting for permission.</li>
   <li>If you use IM, webhooks, or automation, you have recorded the current switches, channels, and task states.</li>
-  <li>Credentials stay in the system or Vetta configuration store; do not copy `models.json`, tokens, or cookies into backup notes.</li>
+  <li>Credentials stay in the system or helAxis configuration store; do not copy `models.json`, tokens, or cookies into backup notes.</li>
 </Checklist>
 
 Installing a new version normally keeps local configuration and data directories. If models, plugins, or runtimes misbehave after an upgrade, re-verify the capability in Settings first, then read [configuration and data paths](/reference/configuration-paths/) and [troubleshooting](/troubleshooting/). Do not start by deleting the whole `~/.vetta` directory.
@@ -78,7 +78,7 @@ Global paths, project paths, and session directories are listed in [configuratio
 
 ## Verify after upgrading
 
-1. Launch Vetta and confirm a known project opens.
+1. Launch helAxis and confirm a known project opens.
 2. Explicitly choose a model and send a minimal test message.
 3. Open a past session and confirm its messages and artifacts are readable.
 4. If you use plugins, MCP, knowledge, or automation, run one read-only or test action for each.

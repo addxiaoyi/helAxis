@@ -8,11 +8,11 @@
 
 macOS、Windows、Linux 安装包：
 
-**→ [www.openvetta.com/download](https://www.openvetta.com/download)**
+从项目发行方提供的渠道获取客户端安装包。
 
-官方安装包发布在官网 CDN。本仓库提供源码。安装后引导会带你配置模型（BYOK）和权限。产品文档：[docs.openvetta.com](https://docs.openvetta.com)。
+安装后，引导会带你配置模型（BYOK）和权限。产品文档维护在 [`apps/docs-site/content/docs/`](apps/docs-site/content/docs/)。
 
-从源码检出得到的是 **lite** 构建：无 Vetta 登录、无订阅，密钥留在本机。官方安装包可能是 **full** 构建。两种形态见[构建模式](docs/desktop/build-modes.md)。
+从源码检出得到的是 **lite** 构建：无 helAxis 登录、无订阅，密钥留在本机。构建模式见[构建模式](docs/desktop/build-modes.md)。
 
 ### NixOS
 
@@ -25,24 +25,21 @@ nix profile add .#vetta  # 安装并添加应用菜单入口（Nix 2.30 及以�
 
 使用 Nix 2.30 之前的版本时，请用 `nix profile install .#vetta` 安装。
 
-要在系统中注册 `.vettapkg` 文件和 `vetta://` 链接，在 flake 中设置 `inputs.open-vetta.url = "github:openvetta/open-vetta/dev";`，并在可访问 `inputs` 的 NixOS 模块中添加软件包。
+要在系统中注册 `.vettapkg` 文件和 `vetta://` 链接，请在 NixOS 配置中添加发行方维护的 helAxis flake 输入。
 
-```nix
-environment.systemPackages = [ inputs.open-vetta.packages.x86_64-linux.vetta ];
-```
-
-通过 profile 安装后，先更新本地仓库，再运行 `nix profile upgrade vetta`。通过系统配置安装时，更新 `open-vetta` flake 输入并重建 NixOS。
+更新方式请参考发行方提供的安装包与 flake 配置说明。
 
 ## 从源码开发
 
 需要 **Bun 1.3+** 和 **Node 20+**。支持 macOS、Windows、Linux。
 
 ```bash
-git clone https://github.com/openvetta/open-vetta.git
-cd open-vetta
-git checkout dev
+git clone --recurse-submodules https://github.com/addxiaoyi/helAxis.git
+cd helAxis
 bun install
 ```
+
+已有克隆请先运行 `git submodule update --init --recursive` 再安装依赖。`packages/plugins` 是 [`helAxis-plugins`](https://github.com/addxiaoyi/helAxis-plugins) 的固定版本源码子模块，插件通过核心仓根 workspace 构建。SDK、Vite 构建工具与 CLI 保留在本仓的 `packages/plugin-sdk`、`packages/plugin-vite` 和 `packages/plugin-cli`。
 
 ### 桌面应用
 

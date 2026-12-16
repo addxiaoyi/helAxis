@@ -1,44 +1,33 @@
 <p align="center">
-  <img src="docs/assets/banner.webp" alt="Open Vetta">
+  <img src="docs/assets/banner.webp" alt="helAxis">
 </p>
 
-<h1 align="center">Open Vetta</h1>
+<h1 align="center">helAxis</h1>
 
 <p align="center">
   An open-source desktop AI agent for real work — local-first, extensible, and under your control.
 </p>
 
 <p align="center">
-  <a href="https://www.openvetta.com"><img src="https://img.shields.io/badge/website-openvetta.com-0b7285" alt="Website"></a>
-  <a href="https://docs.openvetta.com"><img src="https://img.shields.io/badge/docs-docs.openvetta.com-f06449" alt="Documentation"></a>
-  <a href="https://discord.gg/qGqkk22Vg9"><img src="https://img.shields.io/badge/Discord-join%20the%20community-5865F2?logo=discord&logoColor=white" alt="Join the Open Vetta Discord"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="Apache-2.0 license"></a>
-  <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey" alt="macOS, Windows, and Linux">
-  <a href="https://github.com/openvetta/open-vetta/releases"><img src="https://img.shields.io/github/downloads/openvetta/open-vetta/total?label=downloads" alt="Total downloads"></a>
-  <a href="https://coderabbit.ai"><img src="https://img.shields.io/coderabbit/prs/github/openvetta/open-vetta?utm_source=oss&utm_medium=github&utm_campaign=openvetta%2Fopen-vetta&labelColor=171717&color=FF570A&link=https%3A%2F%2Fcoderabbit.ai&label=CodeRabbit+Reviews" alt="CodeRabbit Pull Request Reviews"></a>
+  <a href="apps/docs-site/content/docs/index.mdx">Documentation</a> ·
+  <a href="LICENSE">Apache-2.0 license</a> ·
+  macOS, Windows, and Linux
 </p>
 
 <p align="center">
   <b>English</b> ·
   <a href="README.zh-CN.md">简体中文</a> ·
-  <a href="https://www.openvetta.com/download">Download</a> ·
-  <a href="https://docs.openvetta.com/getting-started/">Get started</a> ·
-  <a href="https://github.com/openvetta/open-vetta/discussions">Discussions</a> ·
-  <a href="https://discord.gg/qGqkk22Vg9">Discord</a> ·
+  <a href="apps/docs-site/content/docs/getting-started/index.mdx">Get started</a> ·
   <a href="CONTRIBUTING.md">Contributing</a>
 </p>
 
 ---
 
-Open Vetta brings models, project files, local tools, and reusable capabilities into one desktop workspace. Use it for coding, documents, data, research, creative work, and repeatable workflows without giving up control of the environment where the work happens.
+helAxis brings models, project files, local tools, and reusable capabilities into one desktop workspace. Use it for coding, documents, data, research, creative work, and repeatable workflows without giving up control of the environment where the work happens.
 
-It is more than a chat interface: Vetta can inspect a workspace, use tools with visible permission boundaries, produce real files, and keep the execution trail available for review.
+It is more than a chat interface: helAxis can inspect a workspace, use tools with visible permission boundaries, produce real files, and keep the execution trail available for review.
 
-<p align="center">
-  <img src="docs/assets/screenshot.png" alt="Open Vetta desktop workspace">
-</p>
-
-## Why Open Vetta
+## Why helAxis
 
 | | What it means |
 |---|---|
@@ -47,16 +36,16 @@ It is more than a chat interface: Vetta can inspect a workspace, use tools with 
 | **Real tools and artifacts** | Work with code, documents, spreadsheets, media, commands, and generated files in one task flow. |
 | **Reviewable execution** | Tool calls, plans, permissions, progress, results, and recovery paths remain visible. |
 | **Reusable workflows** | Extend the agent with skills, MCP servers, plugins, themes, knowledge, batch tasks, and automation. |
-| **Open client stack** | The desktop app, CLI, SDK, plugin system, themes, mobile client, and IM gateway are developed in this repository. |
+| **Open client stack** | The desktop app, CLI, SDK, plugin system, themes, mobile client, and IM gateway are developed across this repository and the companion plugin repository. |
 
 ## Start here
 
 | I want to… | Start with |
 |---|---|
-| Use the desktop app | [Download for macOS, Windows, or Linux](https://www.openvetta.com/download), then follow [installation and first setup](https://docs.openvetta.com/getting-started/). |
-| Complete a real task | Follow the [first-task walkthrough](https://docs.openvetta.com/getting-started/first-task/). |
-| Understand the product | Read the [product guide](https://docs.openvetta.com/product/overview/) and [security and data boundaries](https://docs.openvetta.com/reference/security-and-data/). |
-| Build an extension | Choose between [skills, MCP, plugins, themes, SDK, RPC, and CLI](https://docs.openvetta.com/developers/overview/). |
+| Use the desktop app | Get a build from its distributor, then follow [installation and first setup](apps/docs-site/content/docs/getting-started/index.mdx). |
+| Complete a real task | Follow the [first-task walkthrough](apps/docs-site/content/docs/getting-started/first-task.mdx). |
+| Understand the product | Read the [product guide](apps/docs-site/content/docs/product/overview.mdx) and [security and data boundaries](apps/docs-site/content/docs/reference/security-and-data.mdx). |
+| Build an extension | Choose between [skills, MCP, plugins, themes, SDK, RPC, and CLI](apps/docs-site/content/docs/developers/overview.mdx). |
 | Contribute code | Read [`QUICKSTART.md`](QUICKSTART.md) and [`CONTRIBUTING.md`](CONTRIBUTING.md). |
 
 ### Run from source
@@ -64,15 +53,16 @@ It is more than a chat interface: Vetta can inspect a workspace, use tools with 
 Requires **Bun 1.3+** and **Node.js 20+**.
 
 ```bash
-git clone https://github.com/openvetta/open-vetta.git
-cd open-vetta
-git switch dev
+git clone --recurse-submodules https://github.com/addxiaoyi/helAxis.git
+cd helAxis
 bun install
 cd apps/desktop
 bun run dev
 ```
 
 The development app uses `~/.vetta-dev` by default, keeping installed-app data in `~/.vetta` untouched. Root-level `bun run dev` watches core libraries; it does not launch Electron. See [`QUICKSTART.md`](QUICKSTART.md) for the complete setup and validation commands.
+
+The core repository owns Plugin SDK, Vite tooling, and CLI under `packages/plugin-sdk`, `packages/plugin-vite`, and `packages/plugin-cli`. Plugin implementations, presets, and marketplace source live in the [`helAxis-plugins`](https://github.com/addxiaoyi/helAxis-plugins) submodule mounted at `packages/plugins`. For an existing checkout, run `git submodule update --init --recursive` before installing dependencies. Build plugins through the core root workspace so host-package dependencies resolve consistently.
 
 ## What you can do
 
@@ -83,122 +73,79 @@ The development app uses `~/.vetta-dev` by default, keeping installed-app data i
 - **Reuse organizational knowledge.** Build local knowledge bases and install reusable skills or scenarios.
 - **Keep working away from the desk.** Use supported IM bridges, webhooks, notifications, quick entry, and native desktop integrations.
 
-The public documentation has the current task guides and screenshots: [browse all product capabilities](https://docs.openvetta.com/product/overview/).
+The public documentation has the current task guides and screenshots: [browse all product capabilities](apps/docs-site/content/docs/product/overview.mdx).
 
 ## Git and code review
 
 Review what the agent changed, write the commit message, and commit without leaving the session.
 
 <p align="center">
-  <img src="docs/assets/git-graph.webp" alt="Git panel in Vetta with the conversation on the left, the commit graph in the middle, and a commit's files and diff on the right">
+  <img src="docs/assets/git-graph.webp" alt="Git panel in helAxis with the conversation on the left, the commit graph in the middle, and a commit's files and diff on the right">
 </p>
 
-- **AI commit messages.** Click ✨ in the commit box and Vetta writes the message from your diff. It follows the rules in the project's `AGENTS.md` / `CLAUDE.md` first, then your own template, and matches the style of recent commits. Stop it at any time or edit the result, and pick the model it uses in settings. It never adds a session to your sidebar.
+- **AI commit messages.** Click ✨ in the commit box and helAxis writes the message from your diff. It follows the rules in the project's `AGENTS.md` / `CLAUDE.md` first, then your own template, and matches the style of recent commits. Stop it at any time or edit the result, and pick the model it uses in settings. It never adds a session to your sidebar.
 - **Review each turn.** See only the files changed in the last turn. Revert or restore them one by one, comment on specific lines, and send all your comments back to the agent at once.
 - **Everyday Git in one panel.** Stage, discard, resolve conflicts, commit, amend, pull, and push. Switch branches and commit from the session's top bar too.
 - **Commit graph.** Browse local and remote branches, and open any commit to see its files and diffs. Right-click to create a branch, check out, or reset; checkout and reset ask for confirmation first.
 
 Staging only part of a file is not supported yet; use the built-in terminal for that.
 
-### GitHub Workbench
-
-The GitHub Workbench plugin lets you handle issues and pull requests without leaving Vetta. It is not preinstalled: open **Capabilities** in the sidebar, search for **GitHub Workbench**, and add it.
-
-<p align="center">
-  <img src="docs/assets/github-workbench.webp" width="49%" alt="GitHub Workbench page in Vetta with a list of items that need you and an open issue beside it">
-  <img src="docs/assets/github-repository.webp" width="49%" alt="GitHub tab in a Vetta project showing repository stats, the current branch, and open issues">
-</p>
-
-- **See what needs you.** Review requests, your own pull requests with failing CI or requested changes, mentions, and assignments, all in one list.
-- **Hand it to the AI.** Triage an issue, draft a reply, review a pull request, or fix CI in a new session inside your local clone. The AI is told to draft first and wait for your confirmation before it posts, merges, or pushes.
-- **Keep the repository beside your code.** The GitHub tab shows repository stats, the current branch's pull request and checks, and every issue. It can also draft a pull request with AI.
-- **Confirm before anything changes.** Commenting, approving, merging, labeling, and closing from the workbench show the exact command first.
-
-It needs Vetta 0.6.32 or later and the [GitHub CLI](https://cli.github.com/), signed in with `gh auth login`. See the [plugin README](https://github.com/openvetta/vetta-official-marketplace/blob/main/abilities/plugins/gh-workbench/README.md).
-
 ## Remote development
 
 Open a folder on an SSH host as a project. The agent's commands, file edits, and searches run on that machine, while model keys and session history stay on your computer.
 
 <p align="center">
-  <img src="docs/assets/remote-development.webp" alt="Remote project in Vetta with the conversation and a remote terminal on the left and the port mapping panel on the right">
+  <img src="docs/assets/remote-development.webp" alt="Remote project in helAxis with the conversation and a remote terminal on the left and the port mapping panel on the right">
 </p>
 
-- **Uses your existing SSH setup.** If `ssh host` works in your terminal, Vetta can connect. Import aliases from `~/.ssh/config`; jump hosts keep working.
+- **Uses your existing SSH setup.** If `ssh host` works in your terminal, helAxis can connect. Import aliases from `~/.ssh/config`; jump hosts keep working.
 - **Map remote ports to your computer.** The port mapping panel lists services running on the host with their process, command line, and start time. Map one with a click and preview it in the built-in browser, or stop the process holding a port.
 - **A terminal on the host.** The session terminal opens in the remote project folder, and the Git panel works on the remote repository.
-- **Background tasks keep running.** Dev servers the agent starts survive a dropped connection when Vetta's small helper can run on the host.
+- **Background tasks keep running.** Dev servers the agent starts survive a dropped connection when helAxis's small helper can run on the host.
 
-Remote hosts need Linux or macOS; you can connect from macOS, Windows, or Linux. Remote projects have no sandbox, so commands run with the permissions of your login account. See [projects on a remote host](https://docs.openvetta.com/core/workspaces-and-sessions/#projects-on-a-remote-host) and [platform support](https://docs.openvetta.com/reference/compatibility/).
+Remote hosts need Linux or macOS; you can connect from macOS, Windows, or Linux. Remote projects have no sandbox, so commands run with the permissions of your login account. See [projects on a remote host](apps/docs-site/content/docs/core/workspaces-and-sessions.mdx#projects-on-a-remote-host) and [platform support](apps/docs-site/content/docs/reference/compatibility.mdx).
 
-<p align="center">
-  <img src="docs/assets/design-banner.webp" alt="Vetta Design">
-</p>
+## helAxis Design
 
-## Vetta Design
-
-Vetta Design is the design canvas built into the desktop app. Describe the screens you need, and Vetta lays them out side by side. Every frame is a real React page rather than a picture.
+helAxis Design is the design canvas built into the desktop app. Describe the screens you need, and helAxis lays them out side by side. Every frame is a real React page rather than a picture.
 
 <p align="center">
-  <img src="docs/assets/design-gallery.webp" width="49%" alt="Vetta Design gallery with ready-made styles">
-  <img src="docs/assets/design-canvas.webp" width="49%" alt="Vetta Design canvas with the conversation on the left and a selected landing page frame on the right">
+  <img src="docs/assets/design-gallery.webp" width="49%" alt="helAxis Design gallery with ready-made styles">
+  <img src="docs/assets/design-canvas.webp" width="49%" alt="helAxis Design canvas with the conversation on the left and a selected landing page frame on the right">
 </p>
 
 - **Design more than app screens.** Make mobile, watch, and desktop interfaces, landing pages, slides, and posters, and mix sizes in one design.
-- **Point at what to change.** Select a frame or a single element and say what you want, or pin notes on the canvas for Vetta to work through.
+- **Point at what to change.** Select a frame or a single element and say what you want, or pin notes on the canvas for helAxis to work through.
 - **Click through it.** Switch to interaction mode to follow real links between screens at preset device sizes.
-- **Go back to any version.** Vetta saves a version after each change it completes, and restoring one keeps your current state too.
+- **Go back to any version.** helAxis saves a version after each change it completes, and restoring one keeps your current state too.
 - **Take it with you.** Export images, PDF, or mockups, or send a `.vetdz` share file. The design itself is a `.vetd` folder of source files that can live in Git.
 
-Open **Design** in the sidebar to start from a blank design or a ready-made style. See the [Vetta Design guide](https://docs.openvetta.com/product/design/).
-
-### Made with Vetta Design
-
-These are release cards for Vetta itself, all designed in Vetta Design.
-
-<p align="center">
-  <img src="docs/assets/design-release-0.6.34.webp" width="49%" alt="Vetta 0.6.34 release card in a pixel game style">
-  <img src="docs/assets/design-release-0.6.35.webp" width="49%" alt="Vetta 0.6.35 release card in a bold pop style">
-  <img src="docs/assets/design-release-0.6.36.webp" width="49%" alt="Vetta 0.6.36 release card in a riso print style">
-  <img src="docs/assets/design-release-0.6.39.webp" width="49%" alt="Vetta 0.6.39 release card in a neon sign style">
-</p>
+Open **Design** in the sidebar to start from a blank design or a ready-made style. See the [helAxis Design guide](apps/docs-site/content/docs/product/design.mdx).
 
 ### Designs for every device
 
-Vetta Design also covers multi-device work, with frames sized for each screen.
+helAxis Design also covers multi-device work, with frames sized for each screen.
 
 **Watch**
 
 <p align="center">
-  <img src="docs/assets/design-watch-sleep.webp" width="49%" alt="Sleep summary screen on a watch, designed in Vetta Design">
-  <img src="docs/assets/design-watch-recorder.webp" width="49%" alt="Meeting recorder screen on a watch, designed in Vetta Design">
+  <img src="docs/assets/design-watch-sleep.webp" width="49%" alt="Sleep summary screen on a watch, designed in helAxis Design">
+  <img src="docs/assets/design-watch-recorder.webp" width="49%" alt="Meeting recorder screen on a watch, designed in helAxis Design">
 </p>
 
 **iPad & iPhone**
 
 <p align="center">
-  <img src="docs/assets/design-ipad-meeting.webp" width="72%" alt="Meeting details on an iPad in Vetta Design interaction mode">
-  <img src="docs/assets/design-iphone-community.webp" width="25%" alt="Community app home screen on an iPhone, designed in Vetta Design">
-</p>
-
-### Posters
-
-These Vetta posters were designed in Vetta Design too.
-
-<p align="center">
-  <img src="docs/assets/design-poster-thanks-comic.webp" width="32%" alt="Thank-you poster for the LINUX DO community in a comic panel style">
-  <img src="docs/assets/design-poster-thanks-handheld.webp" width="32%" alt="Thank-you poster for the LINUX DO community styled as a retro handheld console">
-  <img src="docs/assets/design-poster-intro.webp" width="32%" alt="Open Vetta product poster with the app icon on a dark blue background">
+  <img src="docs/assets/design-ipad-meeting.webp" width="72%" alt="Meeting details on an iPad in helAxis Design interaction mode">
+  <img src="docs/assets/design-iphone-community.webp" width="25%" alt="Community app home screen on an iPhone, designed in helAxis Design">
 </p>
 
 ### Logos
 
-Vetta Design works for logos and app icons as well.
+This is the helAxis app mark: an H-shaped pivot that brings the product together.
 
 <p align="center">
-  <img src="docs/assets/design-logo-play.webp" width="49%" alt="App icon with a white play symbol on a blue gradient shape, designed in Vetta Design">
-  <img src="docs/assets/design-logo-hexagon.webp" width="49%" alt="App icon with a white letter G made of folded strips on a blue hexagon, designed in Vetta Design">
-  <img src="docs/assets/design-logo-vetta-plans.webp" width="98%" alt="Eight app icon proposals for Open Vetta, designed in Vetta Design">
+  <img src="apps/docs-site/public/images/helaxis-mark.webp" width="160" alt="helAxis product mark: a white H-shaped pivot on a charcoal background">
 </p>
 
 ## Automation and batch tasks
@@ -206,7 +153,7 @@ Vetta Design works for logos and app icons as well.
 Once a task works in a normal session, put it on a schedule or run it across many folders.
 
 <p align="center">
-  <img src="apps/docs-site/public/images/product/batch-tasks.webp" width="80%" alt="Batch Tasks in Vetta with 300 folders queued and three running at once">
+  <img src="apps/docs-site/public/images/product/batch-tasks.webp" width="80%" alt="Batch Tasks in helAxis with 300 folders queued and three running at once">
 </p>
 
 **Automation: one task, on a schedule**
@@ -222,14 +169,14 @@ Once a task works in a normal session, put it on a schedule or run it across man
 - **Check for real files.** List the files each folder must end up with; a task only counts as done when they exist.
 - **Rerun only the failures.** Reset the failed folders without touching the finished ones.
 
-Automations run on your computer, so Vetta must be open and the computer awake. Missed runs are recorded but not made up later. See the [automation](https://docs.openvetta.com/product/automation/) and [batch task](https://docs.openvetta.com/product/batch-tasks/) guides.
+Automations run on your computer, so helAxis must be open and the computer awake. Missed runs are recorded but not made up later. See the [automation](apps/docs-site/content/docs/product/automation.mdx) and [batch task](apps/docs-site/content/docs/product/batch-tasks.mdx) guides.
 
 ## Plugins
 
-Plugins add new pages, panels, and agent tools to Vetta. Find them under **Capabilities** in the sidebar, next to skills, MCP connectors, and bundles.
+Plugins add new pages, panels, and agent tools to helAxis. Find them under **Capabilities** in the sidebar, next to skills, MCP connectors, and bundles.
 
 <p align="center">
-  <img src="docs/assets/abilities.webp" width="49%" alt="Abilities page in Vetta listing plugins, skills, and connectors to add">
+  <img src="docs/assets/abilities.webp" width="49%" alt="Abilities page in helAxis listing plugins, skills, and connectors to add">
   <img src="docs/assets/plugin-detail.webp" width="49%" alt="Detail page of the Memory plugin with buttons to disable, reload, review permissions, and remove it">
 </p>
 
@@ -238,23 +185,23 @@ Plugins add new pages, panels, and agent tools to Vetta. Find them under **Capab
 - **You approve the permissions.** Each plugin declares what it needs. You grant permissions when you enable it and can review them later.
 - **Use your own sources.** Add a GitHub repository as an ability source, including private ones, or import a `.vettapkg` file.
 
-Git, Vetta Design, and the built-in browser are plugins too. To write your own, see [Build a plugin from any directory](#build-a-plugin-from-any-directory).
+Git, helAxis Design, and the built-in browser are plugins too. To write your own, see [Build a plugin from any directory](#build-a-plugin-from-any-directory).
 
 ## Extension model
 
-Vetta exposes several extension levels so a simple workflow does not need to become a full plugin:
+helAxis exposes several extension levels so a simple workflow does not need to become a full plugin:
 
 | Extension | Use it for | Guide |
 |---|---|---|
-| **Skill** | Teach the agent a repeatable method or domain workflow. | [Abilities](https://docs.openvetta.com/product/abilities/) |
-| **MCP** | Connect external tools and data over a standard protocol. | [MCP connectors](https://docs.openvetta.com/product/mcp/) |
-| **Plugin** | Extend the desktop UI, files, messages, tools, and host actions. | [Plugin development](https://docs.openvetta.com/plugins/overview/) |
-| **Theme** | Replace the visual system and provide theme-specific pages. | [Theme development](https://docs.openvetta.com/themes/overview/) |
-| **SDK / RPC / CLI** | Embed or drive the agent from another application or process. | [Developer paths](https://docs.openvetta.com/developers/overview/) |
+| **Skill** | Teach the agent a repeatable method or domain workflow. | [Abilities](apps/docs-site/content/docs/product/abilities.mdx) |
+| **MCP** | Connect external tools and data over a standard protocol. | [MCP connectors](apps/docs-site/content/docs/product/mcp.mdx) |
+| **Plugin** | Extend the desktop UI, files, messages, tools, and host actions. | [Plugin development](apps/docs-site/content/docs/plugins/overview.mdx) |
+| **Theme** | Replace the visual system and provide theme-specific pages. | [Theme development](apps/docs-site/content/docs/themes/overview.mdx) |
+| **SDK / RPC / CLI** | Embed or drive the agent from another application or process. | [Developer paths](apps/docs-site/content/docs/developers/overview.mdx) |
 
 ### Build a plugin from any directory
 
-You do not need this repository, or a Vetta source checkout, to build a plugin. Nor does an agent:
+You do not need this repository, or a helAxis source checkout, to build a plugin. Nor does an agent:
 
 ```bash
 npx @vetta-org/plugin-cli init --id my-plugin --name "My Plugin"
@@ -264,7 +211,7 @@ npm run install:vetta            # build, package, install into the running desk
 npx vetta-plugin-cli watch       # hot reload: the host loads the plugin from this directory
 ```
 
-`init` also writes an `AGENTS.md`, so **any** coding agent — Claude Code, Cursor, or Vetta's own —
+`init` also writes an `AGENTS.md`, so **any** coding agent — Claude Code, Cursor, or helAxis's own —
 picks the project up without host-side setup. The plugin manual ships inside
 `@vetta-org/plugin-sdk`, so the contract an agent reads is the contract the project compiles
 against; `docs` locates it rather than anyone hard-coding a `node_modules` path.
@@ -281,18 +228,18 @@ That lays down the index, the `abilities/` layout, a repository-level `AGENTS.md
 package. Development commands always act on the nearest ability directory, so working inside a
 marketplace is identical to working on a standalone plugin.
 
-Plugins declare capabilities in `plugin.json`; privileged operations are authorized by the host and checked again at runtime. Plugins run inside the desktop renderer and should be treated as curated code, not as an arbitrary-code sandbox. Read the [plugin trust and permission model](https://docs.openvetta.com/plugins/manifest-and-permissions/) before distributing one.
+Plugins declare capabilities in `plugin.json`; privileged operations are authorized by the host and checked again at runtime. Plugins run inside the desktop renderer and should be treated as curated code, not as an arbitrary-code sandbox. Read the [plugin trust and permission model](apps/docs-site/content/docs/plugins/manifest-and-permissions.mdx) before distributing one.
 
-## Data and build modes
+## Local use and network services
 
-A source checkout produces the **lite** build by default. It has no dependency on a Vetta-operated backend: no account, subscription, remote administration, or hosted marketplace is required. Model requests go to the endpoint you configure, and credentials remain in local credential storage.
+helAxis Desktop requires no account or subscription service. Model requests go to the endpoint you configure, and credentials stay in local storage. To run inference on your machine, configure a local model server under **Settings → Models**. Cloud providers set their own prices and quotas.
 
-Official installers may enable the optional Vetta Serv integration for accounts, subscriptions, and a hosted marketplace. That integration is selected at build time; it is not silently enabled in a lite build.
+Update checks use the repository or URL configured in the build environment. helAxis ships without a default marketplace; you can add your own catalog. The design-template catalog and phone remote-control relay still use configured external services. To distribute a standalone build, configure your own update and template sources and set the relay address on desktop and mobile.
 
 Local-first does not mean zero network traffic. Model providers, MCP servers, plugins, webhooks, IM integrations, and update sources can each create their own data boundary. Review:
 
-- [Security and data boundaries](https://docs.openvetta.com/reference/security-and-data/)
-- [Configuration paths](https://docs.openvetta.com/reference/configuration-paths/)
+- [Security and data boundaries](apps/docs-site/content/docs/reference/security-and-data.mdx)
+- [Configuration paths](apps/docs-site/content/docs/reference/configuration-paths.mdx)
 - [Build modes and environment variables](docs/desktop/build-modes.en.md)
 - [Security policy](SECURITY.md)
 
@@ -304,7 +251,7 @@ This is a Bun/TypeScript monorepo with additional Swift, Kotlin and Go applicati
 |---|---|
 | [`apps/desktop`](apps/desktop) | Electron desktop host and renderer |
 | [`apps/cli-host`](apps/cli-host) | CLI host for the coding agent |
-| [`apps/docs-site`](apps/docs-site) | Next.js documentation site published at `docs.openvetta.com` |
+| [`apps/docs-site`](apps/docs-site) | Next.js documentation site; set `DOCS_SITE_URL` to its production origin |
 | [`apps/mobile/client-apple`](apps/mobile/client-apple) | Native iOS client in Swift/SwiftUI (pairs with the desktop over LAN or relay, end-to-end encrypted) |
 | [`apps/mobile/client-android`](apps/mobile/client-android) | Kotlin Multiplatform Android client (frozen at protocol v1, kept for reference) |
 | [`apps/im-gateway`](apps/im-gateway) | Go IM sidecar gateway |
@@ -312,7 +259,7 @@ This is a Bun/TypeScript monorepo with additional Swift, Kotlin and Go applicati
 | [`packages/coding-agent`](packages/coding-agent) · `packages/runtime-*` | Product composition, runtime contracts, tools, storage, MCP, and host adapters |
 | [`packages/plugins`](packages/plugins) · [`packages/themes`](packages/themes) | Extension SDKs, presets, and themes |
 
-Architecture details and public integration contracts live in the [developer documentation](https://docs.openvetta.com/developers/architecture/) and [`docs/adr/`](docs/adr/).
+Architecture details and public integration contracts live in the [developer documentation](apps/docs-site/content/docs/developers/architecture.mdx) and [`docs/adr/`](docs/adr/).
 
 ## Develop and contribute
 
@@ -327,57 +274,27 @@ bun run test:changed             # tests affected by the current diff
 
 Pull requests target the **`dev`** branch. The contribution map, test expectations, and review bar are in [`CONTRIBUTING.md`](CONTRIBUTING.md). Architecture and Agent collaboration rules are in [`AGENTS.md`](AGENTS.md).
 
-Questions and early ideas belong in [GitHub Discussions](https://github.com/openvetta/open-vetta/discussions). Report vulnerabilities privately through [GitHub Security Advisories](https://github.com/openvetta/open-vetta/security/advisories/new).
+For questions and early ideas, use the discussion channel maintained with your distribution. Report vulnerabilities privately through its security-reporting channel.
 
 ## Documentation
 
-- [User and product guides](https://docs.openvetta.com/product/overview/)
-- [Plugin development](https://docs.openvetta.com/plugins/overview/)
-- [Theme development](https://docs.openvetta.com/themes/overview/)
-- [SDK, RPC, CLI, and architecture](https://docs.openvetta.com/developers/overview/)
-- [Troubleshooting](https://docs.openvetta.com/troubleshooting/)
+- [User and product guides](apps/docs-site/content/docs/product/overview.mdx)
+- [Plugin development](apps/docs-site/content/docs/plugins/overview.mdx)
+- [Theme development](apps/docs-site/content/docs/themes/overview.mdx)
+- [SDK, RPC, CLI, and architecture](apps/docs-site/content/docs/developers/overview.mdx)
+- [Troubleshooting](apps/docs-site/content/docs/troubleshooting.mdx)
 - [`QUICKSTART.md`](QUICKSTART.md) for repository setup
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) for contributions
 - [`docs/adr/`](docs/adr/) for architecture decisions
 
-The documentation site also publishes [`llms.txt`](https://docs.openvetta.com/llms.txt), [`llms-full.txt`](https://docs.openvetta.com/llms-full.txt), and a Markdown representation of each page for Agent consumption.
-
-## Community
-
-Join Open Vetta on Discord to ask questions, share workflows, skills, plugins and themes, follow release news, and talk to the maintainers.
-
-<p align="center">
-  <a href="https://discord.gg/qGqkk22Vg9"><img src="https://img.shields.io/badge/Open%20Vetta-Discord-5865F2?logo=discord&logoColor=white&style=for-the-badge" alt="Open Vetta Discord"></a>
-</p>
-
-**https://discord.gg/qGqkk22Vg9**
-
-Longer, searchable threads still belong in [GitHub Discussions](https://github.com/openvetta/open-vetta/discussions), and vulnerabilities go through [GitHub Security Advisories](https://github.com/openvetta/open-vetta/security/advisories/new) — please do not report them on Discord.
+The documentation site also publishes [`llms.txt`](apps/docs-site/app/llms.txt/route.ts), [`llms-full.txt`](apps/docs-site/app/llms-full.txt/route.ts), and a Markdown representation of each page for Agent consumption.
 
 ## Credits and license
 
-Open Vetta builds on work from the wider open-source ecosystem, including pi, Codex CLI, MCP, Electron, React, Bun, models.dev, and the projects listed in [`NOTICE`](NOTICE). The complete third-party inventory and original notices live there.
-
-Special thanks to [taste-skill](https://github.com/Leonxlnx/taste-skill) (MIT) and its author. The design-direction library, app-screen rules and Unsplash photo index in the vetta-ui-design plugin come from this project. Its careful study of award-winning sites and real product screens is what moves vetta-ui-design away from templated design.
+helAxis builds on work from the wider open-source ecosystem, including pi, Codex CLI, MCP, Electron, React, Bun, models.dev, and the projects listed in [`NOTICE`](NOTICE). The complete third-party inventory, original notices, and licensing requirements live there.
 
 Licensed under [Apache-2.0](LICENSE).
 
-- **Friends & Links:** [LINUX DO](https://linux.do/) - A Chinese community for technology enthusiasts. This project is linked with and endorsed by LINUX DO.
-
 ## Contributors
 
-Thanks to everyone who has contributed to Open Vetta. Want to join them? Start with [`CONTRIBUTING.md`](CONTRIBUTING.md).
-
-<a href="https://github.com/openvetta/open-vetta/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=openvetta/open-vetta" alt="Open Vetta contributors">
-</a>
-
-## Star History
-
-<a href="https://www.star-history.com/?repos=openvetta%2Fopen-vetta&type=date&legend=top-left">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=openvetta/open-vetta&type=date&theme=dark&legend=top-left" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=openvetta/open-vetta&type=date&legend=top-left" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=openvetta/open-vetta&type=date&legend=top-left" />
- </picture>
-</a>
+Thanks to everyone who has contributed to this project. To contribute, start with [`CONTRIBUTING.md`](CONTRIBUTING.md).

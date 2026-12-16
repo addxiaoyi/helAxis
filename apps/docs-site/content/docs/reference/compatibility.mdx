@@ -1,6 +1,6 @@
 ---
 title: 平台与能力兼容性
-description: 查找 Vetta Desktop、手机客户端、Windows 安装包和 SSH 远程项目的支持边界。
+description: 查找 helAxis Desktop、手机客户端、Windows 安装包和 SSH 远程项目的支持边界。
 ---
 
 本文档描述当前实现的公开边界。安装后的设置页和下载页是最终判断。
@@ -19,7 +19,7 @@ description: 查找 Vetta Desktop、手机客户端、Windows 安装包和 SSH �
 | 用连接码配对 | 电脑端可生成 | 电脑端可生成 | 电脑端可生成 | 支持 | 支持 |
 | 查看并操作电脑桌面 | 作为被控端 | 作为被控端 | 作为被控端 | 支持 | 支持 |
 
-手机列描述的是 Vetta 手机客户端；电脑三列表示这台 Desktop 能否作为配对的一端。iPhone 还可以在同一 Wi-Fi 里手动输入电脑地址配对。
+手机列描述的是 helAxis 手机客户端；电脑三列表示这台 Desktop 能否作为配对的一端。iPhone 还可以在同一 Wi-Fi 里手动输入电脑地址配对。
 
 ## Windows 安装包
 
@@ -36,12 +36,12 @@ description: 查找 Vetta Desktop、手机客户端、Windows 安装包和 SSH �
 
 **这台电脑（发起连接）**
 
-- 需要系统自带的 OpenSSH `ssh` 命令，`~/.ssh/config`、ssh-agent、ProxyJump 等按 OpenSSH 的规则生效：终端里 `ssh 主机` 能连上，Vetta 就能连上。
+- 需要系统自带的 OpenSSH `ssh` 命令，`~/.ssh/config`、ssh-agent、ProxyJump 等按 OpenSSH 的规则生效：终端里 `ssh 主机` 能连上，helAxis 就能连上。
 - Windows 自 v0.6.23 起支持。Windows 自带的 OpenSSH 不能复用连接，每次操作单独建立连接：执行命令会多一次握手，开了两步验证的主机可能多次要求验证。
 
 **远端主机（项目所在）**
 
-- 推荐 Linux 或 macOS（x64 或 ARM64）。Vetta 会自动上传一个小型辅助程序，让后台任务在断开后继续运行、文件树及时刷新；它用不了时自动退回普通 `ssh` 命令，基本功能仍可用，但后台任务会随连接断开而结束。
+- 推荐 Linux 或 macOS（x64 或 ARM64）。helAxis 会自动上传一个小型辅助程序，让后台任务在断开后继续运行、文件树及时刷新；它用不了时自动退回普通 `ssh` 命令，基本功能仍可用，但后台任务会随连接断开而结束。
 - 命令通过远端的 `/bin/sh` 执行。Windows 主机不能作为远程项目所在的主机。
 - 登录 shell 是 bash、zsh 等常见 shell 时可直接使用；自 v0.6.23 起，csh / tcsh 登录 shell 也能正常执行命令、读写文件和运行后台任务。
 - 远程项目没有沙盒，也不使用这台电脑上「应用环境」里的运行时，而是用远端自己的工具。
@@ -57,7 +57,7 @@ description: 查找 Vetta Desktop、手机客户端、Windows 安装包和 SSH �
 
 报告平台问题时提供：
 
-- Vetta 版本、安装方式（安装程序 / MSI / ZIP 等）和操作系统版本。手机问题同时提供手机系统版本。
+- helAxis 版本、安装方式（安装程序 / MSI / ZIP 等）和操作系统版本。手机问题同时提供手机系统版本。
 - CPU 架构、是否使用代理或企业网络。远程项目问题再提供远端系统、架构和登录 shell。
 - 设置页是否显示目标入口，以及最后一个成功步骤。
 - 已脱敏的原始错误、执行时间和最小复现步骤。

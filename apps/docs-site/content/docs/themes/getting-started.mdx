@@ -9,7 +9,7 @@ description: 定义主题清单、导出 ThemeModule，并放进远程主题目�
 
 - 熟悉 TypeScript、React 与 Vite。
 - 安装 `@vetta-org/theme-sdk`（当前版本 0.2.0）；需要表面、布局 primitive 时再安装 `@vetta-org/theme-ui`。两者与 React 都应声明为构建时的共享依赖，不要打进主题产物。
-- 一个用于验证的 Vetta 桌面应用。
+- 一个用于验证的 helAxis 桌面应用。
 
 ## 目录结构
 
@@ -133,5 +133,5 @@ export default theme;
 </Steps>
 
 <Callout title="当前没有安装与切换入口" type="info">
-  正式版没有主题包安装步骤，也不提供面向用户的 UI 主题切换界面，见 [当前发布边界](/themes/overview/)。在 Vetta 仓库中开发时，可用根目录 `bun run verify:ui:*` 流程启动真实桌面宿主，检查加载、明暗模式、窗口尺寸和主题页面。
+  正式版没有主题包安装步骤，也不提供面向用户的 UI 主题切换界面，见 [当前发布边界](/themes/overview/)。在 helAxis 仓库中开发时，可用根目录 `bun run verify:ui:*` 流程启动真实桌面宿主，检查加载、明暗模式、窗口尺寸和主题页面。
 </Callout>

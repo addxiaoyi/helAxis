@@ -12,10 +12,10 @@ import { cloneProject, deriveRepoDirName, isCloneableRepoUrl } from "./project-c
 
 describe("isCloneableRepoUrl", () => {
 	it.each([
-		"https://github.com/openvetta/open-vetta.git",
+		"https://github.com/addxiaoyi/helvetta.git",
 		"http://example.com/a/b",
 		"ssh://git@example.com/a/b.git",
-		"git@github.com:openvetta/open-vetta.git",
+		"git@github.com:addxiaoyi/helvetta.git",
 		"file:///tmp/repo",
 		"/tmp/repo",
 	])("accepts %s", (url) => expect(isCloneableRepoUrl(url)).toBe(true));
@@ -28,9 +28,9 @@ describe("isCloneableRepoUrl", () => {
 
 describe("deriveRepoDirName", () => {
 	it.each([
-		["https://github.com/openvetta/open-vetta.git", "open-vetta"],
-		["https://github.com/openvetta/open-vetta/", "open-vetta"],
-		["git@github.com:openvetta/open-vetta.git", "open-vetta"],
+		["https://github.com/addxiaoyi/helvetta.git", "helvetta"],
+		["https://github.com/addxiaoyi/helvetta/", "helvetta"],
+		["git@github.com:addxiaoyi/helvetta.git", "helvetta"],
 		["/tmp/some/repo.git", "repo"],
 	])("%s → %s", (url, expected) => expect(deriveRepoDirName(url)).toBe(expected));
 

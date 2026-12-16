@@ -286,7 +286,7 @@ it("keeps section header actions visible only while their list is empty", async 
 	expect(reveal("Add Project")).toBe("always");
 });
 
-describe("ProjectsPanel add project entry (openvetta/open-vetta#94)", () => {
+describe("ProjectsPanel add project entry (addxiaoyi/helvetta#94)", () => {
 	const addProjectTrigger = () =>
 		screen.queryAllByRole("button", { name: "Add Project" }).find((button) => button.dataset.reveal);
 

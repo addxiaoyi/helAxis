@@ -35,7 +35,7 @@ export function windowsAppUpdateConfigPath(appOutDir, version) {
 
 function firstPublishConfig(publish) {
 	const config = Array.isArray(publish) ? publish[0] : publish;
-	return config && typeof config === "object" ? config : undefined;
+	return config && typeof config === "object" && config.provider === "generic" ? config : undefined;
 }
 
 // electron-builder 只给 NSIS/AppX 写 app-update.yml。Inno、MSI、ZIP 都从 afterPack 之后的

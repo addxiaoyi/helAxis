@@ -18,7 +18,7 @@ The installed desktop app enters a windowless RPC mode with `--agent-rpc`; every
   --model openai/gpt-4o
 ```
 
-When you build `apps/cli-host` from source inside the monorepo, the equivalent `vetta-agent-rpc --mode rpc ...` (or `vetta --mode rpc ...`) is also available. When started through the desktop app, the app injects the credentials of custom model providers you configured in Vetta into the child process. `@vetta/cli-host` is not published to npm. See [CLI and settings](/developers/cli-and-settings/) for the options.
+When you build `apps/cli-host` from source inside the monorepo, the equivalent `vetta-agent-rpc --mode rpc ...` (or `vetta --mode rpc ...`) is also available. When started through the desktop app, the app injects the credentials of custom model providers you configured in helAxis into the child process. `@vetta/cli-host` is not published to npm. See [CLI and settings](/developers/cli-and-settings/) for the options.
 
 - The process `cwd` is the working directory; RPC has no command for changing it at runtime.
 - One process has one active session.

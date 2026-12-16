@@ -5,7 +5,7 @@ description: 在设置中启用预设或自定义服务商、登记模型，并�
 
 模型配置决定普通会话、知识库加工、批量任务、自动化和 Claw 等路径可用的模型。入口：**设置 → 模型配置**。
 
-配置文件路径：`~/.vetta/agent/models.json`（开发隔离环境可能使用 `VETTA_CONFIG_DIR` 指向的目录）。其它程序改写这个文件后，Vetta 会自动读入新内容，不需要重启。
+配置文件路径：`~/.vetta/agent/models.json`（开发隔离环境可能使用 `VETTA_CONFIG_DIR` 指向的目录）。其它程序改写这个文件后，helAxis 会自动读入新内容，不需要重启。
 
 ## 思考模式与默认模型
 
@@ -27,18 +27,18 @@ description: 在设置中启用预设或自定义服务商、登记模型，并�
     - Grok
     - Qwen
     - Gemini
-    - Magpie（由 Magpie 管理，见下文）
+    - Magpie（本机网关，见下文）
 
     <Steps>
       <Step>
         ### 展开预设
 
-        在 **预设服务商** 区域展开目标服务商。没填 Key 时也能看到它的公共模型目录和价格。
+        在 **预设服务商** 区域展开目标服务商。公共目录和价格来自随包数据或本地缓存。点击 **联网刷新公共目录** 才会请求 models.dev。Magpie 的模型以本机网关返回的列表为准。
       </Step>
       <Step>
         ### 填写 API Key
 
-        按服务商要求填写密钥并保存。Vetta 会用这个 Key 校验并拉取你账号可用的模型；校验没通过时密钥不会保存。
+        按服务商要求填写密钥并保存。helAxis 会用这个 Key 校验并拉取你账号可用的模型；校验没通过时密钥不会保存。
       </Step>
       <Step>
         ### 核对模型列表
@@ -72,22 +72,24 @@ description: 在设置中启用预设或自定义服务商、登记模型，并�
 	| 服务商名称 | `团队代理服务` | 只用于本机识别 |
 	| API 类型 | `OpenAI Compatible` | 必须与上游协议一致 |
 	| Base URL | `https://api.example.com/v1` | 核对是否应包含 `/v1` |
-	| API Key | `env:TEAM_MODEL_KEY` | 环境变量需在 Vetta 进程中可见 |
+	| API Key | `env:TEAM_MODEL_KEY` | 环境变量需在 helAxis 进程中可见 |
 	| 模型 ID | `team-model-id` | 使用接口接受的精确 ID，不是显示名 |
   </Tab>
 </Tabs>
 
 ## Magpie
 
-Magpie 这一行由 Magpie 管理，Vetta 里没有开关、Key 或端口可填，只显示接入状态：
+在 **设置 → 模型配置 → 预设服务商 → Magpie** 可以直接连接本机 OpenAI 兼容网关。
 
-- 显示 **由 Magpie 管理**：已经接入，Magpie 提供的模型会出现在模型选择器里。
-- 显示 **未接入 · 在 Magpie 的 Agents 页打开 Vetta 即可接入**：到 Magpie 的 Agents 页打开 Vetta。点 **接入说明** 可以看完整步骤。
+1. 启动 Magpie。使用允许调用模型的网关密钥，或在本机终端运行 `magpie gateway-key add helAxis` 创建专用密钥。
+2. 点击 Magpie 行的密钥按钮，核对 `http://127.0.0.1:3425/v1`。如果修改过端口，在这里同步修改，保留 `/v1`。远程网关使用自定义服务商。
+3. 粘贴网关密钥并启用。helAxis 请求 `GET /v1/models`，取得可用列表后才保存。请求失败时检查端口、密钥和模型访问范围。
+4. 在模型选择器中选择模型或路由组。修改 Magpie 路由后，点击 **刷新模型列表**。实际对话还需要 Magpie 的上游服务可用。
 
-在 Magpie 里打开或关掉 Vetta 后，模型会自动出现或移除，不需要重启 Vetta。
+直接连接使用网关协议。仓库中的 `apps/magpie-adapter` 另供支持 `magpie.agent` 的版本使用，构建这个模块与 Magpie 加载它是两个步骤。
 
 <Callout title="从旧版升级" type="info">
-  旧版在 Vetta 设置里启用的 Magpie 条目会在升级后移除，需要改到 Magpie 里重新接入一次。如果默认模型原本是 Magpie 的模型，接入后要重新选择默认模型。
+  启动时保留已有的 Magpie 预设与默认模型。显示 **由 Magpie 管理** 的条目继续只读。要切换到手动配置，先在 Magpie 中断开托管。
 </Callout>
 
 ## OpenAI Responses 传输方式

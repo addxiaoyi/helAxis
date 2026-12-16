@@ -66,6 +66,20 @@ function configureE2eUpdateFeed(): boolean {
 }
 
 const e2eUpdateFeedConfigured = configureE2eUpdateFeed();
+if (app.isPackaged && existsSync(join(process.resourcesPath, "app-update.yml"))) {
+	try {
+		const updateConfig = readFileSync(join(process.resourcesPath, "app-update.yml"), "utf8");
+		if (/^provider:\s*generic\s*$/m.test(updateConfig)) {
+			autoUpdater.setFeedURL({
+				provider: "generic",
+				url: updateConfig.match(/^url:\s*(.+)\s*$/m)?.[1]?.trim() ?? "",
+				useMultipleRangeRequest: true,
+			});
+		}
+	} catch (error) {
+		console.error("[updater] failed to configure generic update feed", error);
+	}
+}
 const currentVersion = getAppVersion();
 const innoWindowsUpdate =
 	process.platform === "win32" && app.isPackaged && isVersionedWindowsExecutable(process.execPath, currentVersion)

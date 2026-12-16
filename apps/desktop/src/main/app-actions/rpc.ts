@@ -27,7 +27,7 @@ function failIfRejected(result: JsonValue): JsonValue {
 	if (typeof result !== "object" || result === null || Array.isArray(result) || result.status !== "rejected") {
 		return result;
 	}
-	const message = typeof result.message === "string" ? result.message : "The user rejected this action in Vetta.";
+	const message = typeof result.message === "string" ? result.message : "The user rejected this action in helAxis.";
 	throw new ActionRpcError("ACTION_REJECTED", message, {
 		...(typeof result.actionId === "string" ? { actionId: result.actionId } : {}),
 	});

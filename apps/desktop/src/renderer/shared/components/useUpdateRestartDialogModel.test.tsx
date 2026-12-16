@@ -111,14 +111,12 @@ describe("useUpdateRestartDialogModel", () => {
 			{ id: "1.1.0", note: "- 1.1", title: "updateDialog.versionHeading" },
 		]);
 		expect(result.current.model.earlierTitle).toBe("updateDialog.earlierTitle");
-		expect(result.current.model.viewAll?.label).toBe("updateDialog.viewAll");
 	});
 
 	it("只跨一个版本时不显示更早的版本和完整记录入口", () => {
 		const { result } = setup();
 		open(result, { phase: "available", currentVersion: "1.0.0", latestVersion: "1.1.0", releaseNote: "- 新" });
 		expect(result.current.model.earlierReleaseNotes).toBeUndefined();
-		expect(result.current.model.viewAll).toBeUndefined();
 	});
 
 	it("下载中：进度条随进度变化，可后台继续", () => {
@@ -164,7 +162,7 @@ describe("useUpdateRestartDialogModel", () => {
 		const lastScope = () => useShortcutScope.mock.calls.at(-1)?.[0] as { id: string; active: boolean };
 		expect(lastScope()).toMatchObject({ id: "modal:update-restart", active: true });
 
-		const src = "https://github.com/openvetta/open-vetta/releases/download/v0.6.34/whats-new-zh.webp";
+		const src = "https://github.com/example/helaxis/releases/download/v0.6.34/whats-new-zh.webp";
 		act(() => result.current.model.onOpenImage?.({ src, alt: "本版介绍" }));
 
 		expect(result.current.preview).toEqual({ name: "whats-new-zh.webp", url: src, kind: "image" });

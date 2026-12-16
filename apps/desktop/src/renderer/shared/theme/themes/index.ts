@@ -3,7 +3,14 @@ import { defaultTheme } from "./default";
 import { monoTheme } from "./mono";
 import { sandTheme } from "./sand";
 
-export const THEMES: ThemeDef[] = [monoTheme, sandTheme, defaultTheme];
+export const STARTER_THEMES = [monoTheme, sandTheme, defaultTheme];
+export const THEMES = [...STARTER_THEMES];
+
+type ThemeLabelKey = `colorThemes.${(typeof THEMES)[number]["id"]}`;
+
+export function localizedThemes(translate: (key: ThemeLabelKey) => string, themes = THEMES): ThemeDef[] {
+	return themes.map((theme) => ({ ...theme, label: translate(`colorThemes.${theme.id}`) }));
+}
 
 export const THEME_MAP: Record<string, ThemeDef> = Object.fromEntries(THEMES.map((t) => [t.id, t]));
 

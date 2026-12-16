@@ -11,7 +11,7 @@ function sourceName(item: AbilityItem, t: TFunction<"abilities">): string {
 	return "name" in source ? source.name : t(source.nameKey);
 }
 
-/** 来源作为 Meta 的最后一行展示；GitHub 仓库链接与来源名收在同一个值区域。 */
+/** 来源作为 Meta 的最后一行展示，不暴露外部仓库地址。 */
 export function AbilitySourceMetaRow({ item }: { item: AbilityItem }): JSX.Element {
 	const { t } = useTranslation("abilities");
 	const source = resolveAbilitySourcePresentation(item.catalogSource);
@@ -21,17 +21,6 @@ export function AbilitySourceMetaRow({ item }: { item: AbilityItem }): JSX.Eleme
 			<dt className="w-20 shrink-0 text-[11px] text-muted-foreground/60">{t("detail.source.title")}</dt>
 			<dd className="min-w-0 flex-1 text-muted-foreground">
 				<span className="block text-foreground/80">{"name" in source ? source.name : t(source.nameKey)}</span>
-				{source.repository ? (
-					<a
-						href={source.repository}
-						target="_blank"
-						rel="noreferrer"
-						className="mt-1 inline-flex max-w-full items-center gap-1 break-all text-primary underline-offset-2 hover:underline"
-					>
-						{source.repository}
-						<span className="icon-[solar--arrow-right-up-linear] h-3 w-3 shrink-0" />
-					</a>
-				) : null}
 			</dd>
 		</div>
 	);

@@ -2,7 +2,6 @@ import { Button } from "@shared/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@shared/components/ui/popover";
 import { SELECT_TRIGGER_CLASS } from "@vetta-org/ui";
 import { StepSlider } from "@shared/components/ui/step-slider";
-import { Switch } from "@shared/components/ui/switch";
 import { PixelMarioBlocks } from "@shared/components/mario/PixelMarioBlocks";
 import { cn } from "@shared/lib/utils";
 import {
@@ -598,13 +597,6 @@ export function AppearanceSettingsView({ model }: { model: AppearanceSettingsMod
 							</DecorPicker>
 						</SettingRow>
 					</div>
-					<SettingRow
-						title={model.labels.githubStarPrompt}
-						description={model.labels.githubStarPromptHint}
-						border={false}
-					>
-						<Switch checked={model.githubStarVisible} onCheckedChange={model.actions.setGithubStarVisible} />
-					</SettingRow>
 				</SettingSection>
 			</div>
 		</div>

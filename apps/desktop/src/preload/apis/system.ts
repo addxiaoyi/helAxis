@@ -204,7 +204,6 @@ export function createSystemApi(
 			getDiagnostics: () => ipc.invoke("vetta:models:get-diagnostics"),
 			copyApiKey: (providerId) => ipc.invoke("vetta:models:copy-api-key", providerId),
 			listPresets: () => ipc.invoke("vetta:models:list-presets"),
-			takeMagpieHandoverNotice: () => ipc.invoke("vetta:models:take-magpie-handover-notice"),
 			refreshPresetModels: (providerId, apiKey, baseUrl) =>
 				ipc.invoke("vetta:models:refresh-preset-models", providerId, apiKey, baseUrl),
 			refreshPresetCatalog: () => ipc.invoke("vetta:models:refresh-preset-catalog"),

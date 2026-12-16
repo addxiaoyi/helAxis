@@ -1,7 +1,7 @@
 import { basename, join } from "node:path";
 import { getVettaHomePath } from "@vetta/action-rpc";
 import type {
-	GitHubMarketplaceOrigin,
+	MarketplaceOrigin,
 	OpenMarketplaceMcpRuntimeProgress,
 } from "../../../preload/api-types/abilities.js";
 import type { McpServerConfigData } from "../../../preload/api-types/mcp.js";
@@ -20,7 +20,6 @@ import {
 	logAbilityInstallFailed,
 	logAbilityInstallStarted,
 } from "../ability-lifecycle-log.js";
-import { fetchVerifiedMarketplacePluginArtifact } from "./marketplace-plugin-artifact.js";
 import type { MarketplaceAbilityManifest } from "./marketplace-schema.js";
 import {
 	installOpenMarketplaceAbility,
@@ -53,7 +52,7 @@ function artifactKindFromUrl(url: string): AbilityArtifactKind {
 
 function marketplaceInstallContext(
 	ability: Exclude<MarketplaceAbilityManifest, { type: "bundle" }>,
-	origin: GitHubMarketplaceOrigin,
+	origin: MarketplaceOrigin,
 ): AbilityLifecycleLogContext {
 	const release = ability.type === "plugin" ? ability.releases?.[0] : undefined;
 	const artifactUrl = release?.artifact.url;
@@ -68,11 +67,9 @@ function marketplaceInstallContext(
 				}
 			: {}),
 		...(release?.artifact.sha256 ? { artifactSha256: release.artifact.sha256 } : {}),
-		...(origin.sourceId ? { marketplaceSourceId: origin.sourceId } : {}),
+		marketplaceSourceId: origin.sourceId,
 		marketplaceName: origin.marketplace,
 		marketplaceVersion: origin.marketplaceVersion,
-		marketplaceRepository: origin.repository,
-		...(origin.ref ? { marketplaceRef: origin.ref } : {}),
 	};
 }
 
@@ -122,7 +119,7 @@ export async function removeOpenMarketplaceMcpRuntimeInDesktop(sourceId: string,
 export async function installOpenMarketplaceAbilityInDesktop(
 	snapshotRoot: string,
 	ability: MarketplaceAbilityManifest,
-	origin: GitHubMarketplaceOrigin,
+	origin: MarketplaceOrigin,
 	accessToken?: string,
 ): Promise<void> {
 	if (ability.type === "bundle") throw new Error("Bundles are installed through their members");
@@ -133,21 +130,18 @@ export async function installOpenMarketplaceAbilityInDesktop(
 		if (ability.type === "plugin") {
 			const release = ability.releases?.[0];
 			if (!release) validateOpenMarketplacePlugin(join(snapshotRoot, ability.source.path), ability);
-			const archive = release
-				? await fetchVerifiedMarketplacePluginArtifact(release, ability.slug, origin.repository, accessToken)
-				: createOpenMarketplacePluginArchive(join(snapshotRoot, ability.source.path));
+			const archive = createOpenMarketplacePluginArchive(join(snapshotRoot, ability.source.path));
 			const installed = await installPluginFromArchive(archive, {
 				source: "remote",
 				enable: false,
 				expectedId: ability.slug,
 				expectedVersion: ability.version,
-				...(release ? { expectedSha256: release.artifact.sha256 } : {}),
 				// Omit grants: fresh installs default to none; updates retain the user's existing consent.
 			});
 			recordAbilityInstall("plugin", installed.id, installed.activeVersion, {
 				origin,
 				configVersion: ability.configVersion,
-				catalogId: `github:${origin.sourceId ?? origin.repository}:plugin:${ability.slug}`,
+				catalogId: `bundled:${origin.sourceId}:plugin:${ability.slug}`,
 				slug: ability.slug,
 			});
 			try {

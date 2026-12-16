@@ -44,7 +44,7 @@ The plugin itself ships with the app and needs no installation. The Agent prepar
   <Step>
     ### Install the pinned version
 
-    When the runtime is missing or too old, the Agent installs the pinned version into Vetta's private npm directory (~90MB). It verifies that this private directory exists first, and never touches an existing global `agent-browser` on your machine.
+    When the runtime is missing or too old, the Agent installs the pinned version into helAxis's private npm directory (~90MB). It verifies that this private directory exists first, and never touches an existing global `agent-browser` on your machine.
   </Step>
   <Step>
     ### Prepare a browser
@@ -64,7 +64,7 @@ Panel states:
 | --- | --- | --- |
 | Ready | The CLI is available; just ask in the conversation | Nothing to do |
 | Runtime not installed | First run, or the runtime was removed | Install |
-| Runtime out of date | An older `agent-browser` is earlier on PATH | Upgrade into Vetta's own runtime directory |
+| Runtime out of date | An older `agent-browser` is earlier on PATH | Upgrade into helAxis's own runtime directory |
 | Browser not installed | No reusable Chrome on this machine | Download Chrome for Testing |
 | Install failed | Network, permission, or command conflict | Read the command and error shown, fix, retry |
 
@@ -84,7 +84,7 @@ Panel states:
 Prompts you can copy:
 
 ```text
-Open https://example.com/admin. I'll sign in myself in the window that pops up — after that, pull this month's orders into a table.
+Open the site that requires sign-in. I'll sign in myself in the new window — after that, put this month's orders into a table.
 ```
 
 ```text
@@ -112,10 +112,10 @@ Open these two product pages and compare price, stock, and estimated delivery in
 
 ## Built-in browser and screenshots
 
-Besides letting the Agent drive Chrome, Vetta has its own **Browser** tab in the activity panel for you to read pages and point the Agent at what is on them. It is separate from Browser Use above: the Agent does not click or fill forms through it.
+Besides letting the Agent drive Chrome, helAxis has its own **Browser** tab in the activity panel for you to read pages and point the Agent at what is on them. It is separate from Browser Use above: the Agent does not click or fill forms through it.
 
 - **Opening pages**: click a link in the conversation, or type a URL in the address bar and press Enter. The toolbar has Back, Forward, Reload, and **Open in system browser**.
-- **Open links in**: under **Settings → General → Basics**, choose whether links in conversations open in the **Vetta browser** or the **System browser** by default. Right-click a link or ⌘/Ctrl-click it to use the other option.
+- **Open links in**: under **Settings → General → Basics**, choose whether links in conversations open in the **helAxis browser** or the **System browser** by default. Right-click a link or ⌘/Ctrl-click it to use the other option.
 
 ### Send a screenshot to the conversation
 

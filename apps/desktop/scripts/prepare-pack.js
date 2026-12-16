@@ -10,7 +10,11 @@ import {
 	findMissingMainOutputs,
 	VETTA_PLUGIN_FILE_ASSOCIATION,
 } from "./desktop-packaging-layout.mjs";
-import { LINUX_PACKAGE_METADATA, LINUX_RELEASE_TARGETS } from "./linux-packaging-contract.mjs";
+import {
+	LINUX_PACKAGE_METADATA,
+	LINUX_RELEASE_TARGETS,
+	resolveLinuxPackageMetadata,
+} from "./linux-packaging-contract.mjs";
 import { loadBuildEnv } from "./load-build-env.mjs";
 import { resolveInstalledPackageRoot } from "./installed-package-root.mjs";
 import { resolvePackagedNativeDependencies } from "./packaged-native-dependencies.mjs";
@@ -24,6 +28,7 @@ import {
 import {
 	stageSystemPluginsFromArchives,
 } from "./stage-system-plugins.mjs";
+import { buildBundledMarketplace } from "./stage-helaxis-marketplace.mjs";
 import { stageSystemSkills } from "./stage-system-skills.mjs";
 import { stageSystemThemesFromArchives } from "./stage-system-themes.mjs";
 import { stageWindowsSandboxBinaries } from "./windows-sandbox-packaging.mjs";
@@ -34,6 +39,9 @@ const buildEnvironment = validateDesktopBuildEnvironment({ env: process.env, mod
 const updatePublishConfig = buildEnvironment.updateConfig;
 const pluginSelection = buildEnvironment.pluginSelection;
 const macSigning = buildEnvironment.macSigning;
+const linuxPackageMetadata = buildEnvironment.platformTags.some((tag) => tag.startsWith("linux-"))
+	? resolveLinuxPackageMetadata()
+	: undefined;
 
 const projectRoot = join(import.meta.dirname, "..");
 const buildStageDir = join(tmpdir(), "vetta-desktop-build");
@@ -294,10 +302,10 @@ if (preparedSpeechModel) {
 const appPkg = {
 	name: "vetta",
 	version: appVersion,
-	description: "Vetta Desktop App",
-	author: LINUX_PACKAGE_METADATA.author,
-	homepage: LINUX_PACKAGE_METADATA.homepage,
+	description: "helAxis Desktop App",
+	author: linuxPackageMetadata?.author ?? LINUX_PACKAGE_METADATA.author,
 	license: LINUX_PACKAGE_METADATA.license,
+	...(linuxPackageMetadata ? { homepage: linuxPackageMetadata.homepage } : {}),
 	desktopName,
 	type: "module",
 	main: "main/index.js",
@@ -657,19 +665,27 @@ stageSystemPluginsFromArchives(join(buildStageDir, "system-plugins"), "prepare-p
 });
 stageSystemThemesFromArchives(join(buildStageDir, "system-themes"), "prepare-pack");
 stageSystemSkills(join(buildStageDir, "system-skills"), "prepare-pack");
+buildBundledMarketplace(join(buildStageDir, "helaxis-marketplace"), "prepare-pack");
 
 // =============================================================================
 // 当前版本发布说明（extraResources）
 // =============================================================================
 //
-// 「查看当前版本功能」离线读取 Resources/release-notes/v<版本>.md，内容与 GitHub Release
+// 「查看当前版本功能」离线读取 Resources/release-notes/v<版本>.md
 // 正文一致。缺文件（如 QA 覆盖版本号）只告警：对话框会显示「暂无版本介绍」，不阻断打包。
 const stagedReleaseNotesDir = join(buildStageDir, "release-notes");
 rmSync(stagedReleaseNotesDir, { recursive: true, force: true });
 mkdirSync(stagedReleaseNotesDir, { recursive: true });
 const releaseNoteSource = join(projectRoot, "..", "..", ".github", "release-notes", `v${appVersion}.md`);
 if (existsSync(releaseNoteSource)) {
-	cpSync(releaseNoteSource, join(stagedReleaseNotesDir, `v${appVersion}.md`));
+	writeFileSync(
+		join(stagedReleaseNotesDir, `v${appVersion}.md`),
+		readFileSync(releaseNoteSource, "utf8").trim(),
+	);
+	const releaseImagesSource = join(projectRoot, "resources", "release-notes", "images", `v${appVersion}`);
+	if (existsSync(releaseImagesSource)) {
+		cpSync(releaseImagesSource, join(stagedReleaseNotesDir, "images", `v${appVersion}`), { recursive: true });
+	}
 } else {
 	console.warn(`[prepare-pack] release note not found, skipping: ${releaseNoteSource}`);
 }
@@ -717,6 +733,11 @@ function resolveExtraResources() {
 			filter: ["**/*"],
 		},
 		{
+			from: "helaxis-marketplace",
+			to: "helaxis-marketplace",
+			filter: ["**/*"],
+		},
+		{
 			from: "release-notes",
 			to: "release-notes",
 			filter: ["**/*"],
@@ -758,17 +779,17 @@ const extraResources = resolveExtraResources();
 // Write electron-builder config
 const builderConfig = {
 	appId: "com.vetta.desktop",
-	productName: "Vetta",
+	productName: "helAxis",
 	executableName: "Vetta",
 	afterPack: join(projectRoot, "scripts", "windows-version-layout.mjs"),
 	electronVersion,
 	electronLanguages: ["zh-CN", "en-US"],
 	npmRebuild: false,
-	...(updatePublishConfig ? { publish: [updatePublishConfig] } : {}),
+	publish: updatePublishConfig?.provider === "generic" ? [updatePublishConfig] : null,
 	...(releaseInfo ? { releaseInfo } : {}),
 	files: ["**/*", ...extraResources.map(({ from }) => `!${from}/**/*`)],
 	protocols: {
-		name: "Vetta",
+		name: "helAxis",
 		schemes: ["vetta"],
 	},
 	fileAssociations: [VETTA_PLUGIN_FILE_ASSOCIATION],
@@ -811,7 +832,7 @@ const builderConfig = {
 				NSAllowsLocalNetworking: true,
 			},
 			NSLocalNetworkUsageDescription:
-				"Vetta 需要访问本地网络以连接你在局域网内运行的 AI 模型服务（如 Ollama、LM Studio、vLLM 等）。",
+				"helAxis 需要访问本地网络以连接你在局域网内运行的 AI 模型服务（如 Ollama、LM Studio、vLLM 等）。",
 			NSBonjourServices: ["_http._tcp", "_https._tcp"],
 		},
 	},
@@ -841,16 +862,20 @@ const builderConfig = {
 	},
 	win: {
 		target: ["dir"],
-		artifactName: "${productName}-${version}-win-${arch}.${ext}",
+		artifactName: "Vetta-${version}-win-${arch}.${ext}",
 		icon: "build/icon.ico",
 	},
 	linux: {
 		target: LINUX_RELEASE_TARGETS,
 		syncDesktopName: true,
 		category: "Utility",
-		description: "Vetta AI agent desktop application",
+		description: "helAxis AI agent desktop application",
 		icon: "build/icon.png",
-		maintainer: LINUX_PACKAGE_METADATA.maintainer,
+		...(linuxPackageMetadata
+			? {
+				maintainer: linuxPackageMetadata.maintainer,
+			}
+			: {}),
 		synopsis: "AI agent desktop application",
 		vendor: LINUX_PACKAGE_METADATA.vendor,
 	},

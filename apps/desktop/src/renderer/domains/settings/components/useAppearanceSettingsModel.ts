@@ -5,14 +5,13 @@ import { useLanguage } from "@shared/hooks/useLanguage";
 import { useNewSessionTexture } from "@shared/hooks/useNewSessionTexture";
 import { useTheme } from "@shared/hooks/useTheme";
 import { useUiZoom } from "@shared/hooks/useUiZoom";
-import { newSessionGithubStarVisibleAtom, type ThemeMode } from "@shared/store/atoms";
+import type { ThemeMode } from "@shared/store/atoms";
 import { CHAT_BACKGROUND_CATALOG, type ChatBackgroundId } from "@shared/theme/chat-background";
 import { NEW_SESSION_TEXTURE_CATALOG, type NewSessionTextureId } from "@shared/theme/new-session-texture";
 import { ORNAMENT_CATALOG, type OrnamentId } from "@shared/theme/ornament";
 import { useThemeRuntime } from "@shared/theme/runtime";
-import { THEMES } from "@shared/theme/themes";
+import { localizedThemes } from "@shared/theme/themes";
 import type { ThemeDef } from "@shared/theme/tokens";
-import { useAtom } from "jotai";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { APP_ICON_IDS, type AppIconId } from "@/shared/app-icon";
@@ -91,7 +90,6 @@ export interface AppearanceSettingsModel {
 		setChatBackground: (id: ChatBackgroundId) => void;
 		setOrnament: (id: OrnamentId) => void;
 		setTexture: (id: NewSessionTextureId) => void;
-		setGithubStarVisible: (visible: boolean) => void;
 		setUiZoom: (factor: number) => void;
 		resetUiZoom: () => void;
 	};
@@ -99,12 +97,8 @@ export interface AppearanceSettingsModel {
 	appIconOptions: AppearanceAppIconOption[];
 	chatBackgroundId: ChatBackgroundId;
 	chatBackgroundOptions: AppearanceChatBackgroundOption[];
-	/** 新会话页右上角是否显示「给 Vetta 点 Star」。 */
-	githubStarVisible: boolean;
 	labels: {
 		appIcon: { close: string; description: string };
-		githubStarPrompt: string;
-		githubStarPromptHint: string;
 		/** 「新会话页装饰」这块合并区域的说明，点明装饰件与纹理只影响新会话页。 */
 		newSessionDecorHint: string;
 		newSessionDecorTitle: string;
@@ -188,12 +182,6 @@ const UI_THEME_OPTIONS = [
 	},
 ] as const;
 
-const COLOR_THEME_LABEL_KEYS = {
-	mono: "colorThemes.mono",
-	default: "colorThemes.default",
-	sand: "colorThemes.sand",
-} as const;
-
 export function useAppearanceSettingsModel(): AppearanceSettingsModel {
 	const { mode, themeName, setMode, setThemeName } = useTheme();
 	const { activeThemeId, availableThemes, selectTheme, status: themeRuntimeStatus } = useThemeRuntime();
@@ -201,7 +189,6 @@ export function useAppearanceSettingsModel(): AppearanceSettingsModel {
 	const { factor: uiZoomFactor, setFactor: setUiZoomFactor, reset: resetUiZoom } = useUiZoom();
 	const { ornamentId, setOrnament } = useHeroOrnament();
 	const { textureId, setTexture } = useNewSessionTexture();
-	const [githubStarVisible, setGithubStarVisible] = useAtom(newSessionGithubStarVisibleAtom);
 	const { backgroundId, setBackground } = useChatBackground();
 	const { iconId: appIconId, setIcon: setAppIcon } = useAppIcon();
 	const { t } = useTranslation("settings");
@@ -293,23 +280,11 @@ export function useAppearanceSettingsModel(): AppearanceSettingsModel {
 		[t, textureId],
 	);
 
-	const themes = useMemo(
-		() =>
-			THEMES.map((theme) => {
-				const labelKey = COLOR_THEME_LABEL_KEYS[theme.id as keyof typeof COLOR_THEME_LABEL_KEYS];
-				return {
-					...theme,
-					label: labelKey ? t(labelKey) : theme.label,
-				};
-			}),
-		[t],
-	);
+	const themes = useMemo(() => localizedThemes((key) => t(key)), [t]);
 
 	const labels = useMemo(
 		() => ({
 			appIcon: { close: t("appIconPicker.close"), description: t("appIconPicker.description") },
-			githubStarPrompt: t("githubStarPrompt"),
-			githubStarPromptHint: t("githubStarPromptHint"),
 			newSessionDecorHint: t("newSessionDecorHint"),
 			newSessionDecorTitle: t("newSessionDecorTitle"),
 			ornamentHint: t("ornamentHint"),
@@ -364,15 +339,6 @@ export function useAppearanceSettingsModel(): AppearanceSettingsModel {
 				setTexture(id);
 				recordSettingsUsage({ tab: "appearance", action: "changed", target: "new-session-texture", value: id });
 			},
-			setGithubStarVisible: (visible) => {
-				setGithubStarVisible(visible);
-				recordSettingsUsage({
-					tab: "appearance",
-					action: "changed",
-					target: "github-star",
-					value: String(visible),
-				});
-			},
 			setUiZoom: (factor) => {
 				setUiZoomFactor(factor);
 			},
@@ -386,7 +352,6 @@ export function useAppearanceSettingsModel(): AppearanceSettingsModel {
 			selectTheme,
 			setAppIcon,
 			setBackground,
-			setGithubStarVisible,
 			setLanguage,
 			setMode,
 			setOrnament,
@@ -402,7 +367,6 @@ export function useAppearanceSettingsModel(): AppearanceSettingsModel {
 		appIconOptions,
 		chatBackgroundId: backgroundId,
 		chatBackgroundOptions,
-		githubStarVisible,
 		labels,
 		language: languagePreference,
 		languages,

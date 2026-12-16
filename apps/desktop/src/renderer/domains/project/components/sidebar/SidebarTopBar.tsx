@@ -20,7 +20,8 @@ interface SidebarTopBarProps {
 
 /** Desktop adapter：注入 i18n 文案，品牌位放当前选中的应用图标（只在 Windows / Linux 显示，macOS 那里是红绿灯）。 */
 export function SidebarTopBar({ className, classNames, floating, onCollapse }: SidebarTopBarProps): JSX.Element {
-	const { t } = useTranslation("project");
+	const { t } = useTranslation(["project", "common"]);
+	const appName = t("common:appName");
 	const { iconId } = useAppIcon();
 
 	return (
@@ -29,7 +30,7 @@ export function SidebarTopBar({ className, classNames, floating, onCollapse }: S
 			classNames={classNames}
 			actions={<><SidebarUpdateButton /><SidebarCommandMenuTrigger /></>}
 			brandIcon={
-				<span role="img" aria-label="Vetta" title="Vetta" className="flex shrink-0">
+				<span role="img" aria-label={appName} title={appName} className="flex shrink-0">
 					<SquircleIcon src={APP_ICON_PREVIEWS[iconId]} className="size-[18px]" />
 				</span>
 			}

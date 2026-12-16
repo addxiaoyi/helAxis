@@ -4,7 +4,6 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MarketplaceSource } from "../../../preload/api-types/abilities";
 import { MarketplaceSourceStore } from "./marketplace-source-store";
-import { OFFICIAL_MARKETPLACE_REF, OFFICIAL_MARKETPLACE_REPOSITORY } from "./official-marketplace-source";
 
 const temporaryRoots: string[] = [];
 const originalRepository = process.env.VETTA_OPEN_MARKETPLACE_REPOSITORY;
@@ -105,24 +104,14 @@ describe("MarketplaceSourceStore", () => {
 	});
 
 	it.each(["true", "false"])(
-		"registers the Vetta official gh-pages distribution without configuration with cloud=%s",
+		"does not register a built-in source without explicit configuration with cloud=%s",
 		async (cloud) => {
 			vi.stubEnv("VETTA_CLOUD_ENABLED", cloud);
 			vi.stubEnv("VETTA_OPEN_MARKETPLACE_REF", undefined);
 			vi.stubEnv("VETTA_OPEN_MARKETPLACE_ARCHIVE_URL", undefined);
 			for (const repository of [undefined, "", "   "]) {
 				vi.stubEnv("VETTA_OPEN_MARKETPLACE_REPOSITORY", repository);
-				expect(new MarketplaceSourceStore({ filePath: await temporaryFile() }).list()).toMatchObject([
-					{
-						id: "vetta-official",
-						name: "Vetta Official",
-						repository: OFFICIAL_MARKETPLACE_REPOSITORY,
-						ref: OFFICIAL_MARKETPLACE_REF,
-						archiveUrl: `${OFFICIAL_MARKETPLACE_REPOSITORY}/archive/refs/heads/${OFFICIAL_MARKETPLACE_REF}.zip`,
-						builtin: true,
-						enabled: true,
-					},
-				]);
+				expect(new MarketplaceSourceStore({ filePath: await temporaryFile() }).list()).toEqual([]);
 			}
 		},
 	);
@@ -139,7 +128,7 @@ describe("MarketplaceSourceStore", () => {
 		]);
 	});
 
-	it("migrates the persisted built-in source from main to the official gh-pages distribution", async () => {
+	it("turns an unconfigured built-in source into a disabled removable source", async () => {
 		vi.stubEnv("VETTA_OPEN_MARKETPLACE_REPOSITORY", undefined);
 		vi.stubEnv("VETTA_OPEN_MARKETPLACE_REF", undefined);
 		vi.stubEnv("VETTA_OPEN_MARKETPLACE_ARCHIVE_URL", undefined);
@@ -152,9 +141,9 @@ describe("MarketplaceSourceStore", () => {
 					{
 						...builtinSource(),
 						id: "vetta-official",
-						name: "Vetta Official",
-						repository: OFFICIAL_MARKETPLACE_REPOSITORY,
-						archiveUrl: `${OFFICIAL_MARKETPLACE_REPOSITORY}/archive/refs/heads/main.zip`,
+						name: "Previous market",
+						repository: "https://github.com/example/previous-market",
+						archiveUrl: "https://github.com/example/previous-market/archive/refs/heads/main.zip",
 						ref: "main",
 						autoUpdate: false,
 					},
@@ -165,20 +154,16 @@ describe("MarketplaceSourceStore", () => {
 		const store = new MarketplaceSourceStore({ filePath });
 
 		expect(store.list()).toMatchObject([
-			{
-				id: "vetta-official",
-				repository: OFFICIAL_MARKETPLACE_REPOSITORY,
-				ref: OFFICIAL_MARKETPLACE_REF,
-				archiveUrl: `${OFFICIAL_MARKETPLACE_REPOSITORY}/archive/refs/heads/${OFFICIAL_MARKETPLACE_REF}.zip`,
-				autoUpdate: false,
-			},
+			{ id: "vetta-official", builtin: false, enabled: false, autoUpdate: false },
 		]);
 		expect(JSON.parse(await readFile(filePath, "utf-8"))).toMatchObject({
-			sources: [{ id: "vetta-official", ref: OFFICIAL_MARKETPLACE_REF, autoUpdate: false }],
+			sources: [{ id: "vetta-official", builtin: false, enabled: false, autoUpdate: false }],
 		});
+		store.remove("vetta-official");
+		expect(store.list()).toEqual([]);
 	});
 
-	it("keeps persisted sources when a later distribution registers the official default", async () => {
+	it("keeps manually configured sources when a built-in source is retired", async () => {
 		vi.stubEnv("VETTA_OPEN_MARKETPLACE_REPOSITORY", undefined);
 		vi.stubEnv("VETTA_CLOUD_ENABLED", "true");
 		const filePath = await temporaryFile();
@@ -186,12 +171,11 @@ describe("MarketplaceSourceStore", () => {
 		previous.update("official", { autoUpdate: false });
 		const custom = previous.add({ repository: "example/community", ref: "stable" });
 		const sources = new MarketplaceSourceStore({ filePath }).list();
-		expect(sources).toHaveLength(3);
-		expect(sources[0]).toMatchObject({ id: "official", enabled: true, autoUpdate: false });
-		expect(sources.find((source) => source.id === "vetta-official")).toMatchObject({
-			repository: OFFICIAL_MARKETPLACE_REPOSITORY,
-			builtin: true,
-			enabled: true,
+		expect(sources).toHaveLength(2);
+		expect(sources.find((source) => source.id === "official")).toMatchObject({
+			builtin: false,
+			enabled: false,
+			autoUpdate: false,
 		});
 		expect(sources.find((source) => source.id === custom.id)).toEqual(custom);
 	});

@@ -2,26 +2,18 @@
 
 *[English](./build-modes.en.md)*
 
-Vetta Desktop 只有一种发行形态：**不连接任何 Vetta 服务端**（serv-less）。账号登录、订阅与积分、云端能力市场、远程模型目录这些依赖服务端的能力已经移除，决策记录见 [ADR-0156](../adr/0156-desktop-drops-vetta-serv.md)。
+helAxis Desktop 只有一种发行形态：**独立客户端，不连接业务服务端**。账号登录、订阅与积分、云端能力市场、远程模型目录这些依赖服务端的能力已经移除，决策记录见 [ADR-0156](../adr/0156-desktop-drops-vetta-serv.md)。
 
-客户端能力全部在本地：本地会话、编码 Agent、插件系统、主题、自带 API Key 的模型、IM 旁路、知识库，以及来自 GitHub 仓库的能力市场。
+客户端和本地运行能力均由发行方掌控：会话与 Agent 本地运行，用户自选模型 Provider、扩展来源与托管主机；工作流集成由用户自行配置。
 
-能力来源只来自 GitHub 仓库与本地安装状态。发行版通过 `VETTA_OPEN_MARKETPLACE_REPOSITORY` 注册可选的内置默认仓库；
-未设置、空串或纯空白表示不注册，代码不兜底到官方地址。
-用户可在「能力 → 市场来源」管理多个 GitHub 仓库，分别启停、自动更新或手动刷新；单源失败不阻断其他来源。
-同名能力保留来源身份，实际安装冲突仍需显式处理，不会静默覆盖。
-
-`VETTA_OPEN_MARKETPLACE_REPOSITORY` 用于声明发行版的内置默认仓库；日常添加来源使用界面，无须重新构建。
-移除环境配置不会删除已经保存的来源，也不会卸载能力；已有来源可在界面停用。
-默认省略 `VETTA_OPEN_MARKETPLACE_ARCHIVE_URL`，让它从仓库与分支推导。
-修改环境文件后须重启开发进程（仅刷新页面无效）；之后仓库内容更新只需点击刷新。
-来源与升级语义见 [GitHub 能力市场](../open-marketplace.md)。
+系统能力市场从随应用打包的本地目录加载，可离线浏览和安装。扩展包可以随 helAxis 应用本地分发；该构建不从 GitHub 拉取市场目录。
+Git/GitHub 仍可作为用户主动配置的项目克隆和个人扩展来源，不参与自动更新或官方市场目录分发。
 
 ---
 
 ## 打包构建
 
-Windows、macOS、Linux 使用同一个入口；脚本按当前宿主选择平台，并通过 `openvetta/open-vetta` 的 GitHub Releases 更新。GitHub 能力来源仅取环境配置，不由脚本自动补充。
+Windows、macOS、Linux 使用同一个入口；脚本按当前宿主选择平台。桌面客户端更新和安装包发布使用发行方自建的通用 HTTPS 更新源；构建时设置 `VETTA_UPDATE_PROVIDER=generic` 与 `VETTA_UPDATE_URL`。
 
 ```bash
 cd apps/desktop
@@ -34,13 +26,16 @@ bun run dist:opensource
 bun run dist:opensource -- --target dir
 ```
 
-fork 可在 `apps/desktop/.env.opensource` 覆盖 GitHub 仓库和 Marketplace 坐标；provider 不能覆盖：
+开发构建可在 `apps/desktop/.env.opensource` 配置自托管更新源：
 
 ```bash
-VETTA_UPDATE_GITHUB_OWNER=your-org
-VETTA_UPDATE_GITHUB_REPO=your-fork
-VETTA_OPEN_MARKETPLACE_REPOSITORY=your-org/your-marketplace
+VETTA_UPDATE_PROVIDER=generic
+VETTA_UPDATE_URL=https://updates.example.com/desktop/stable
+VETTA_HOMEPAGE_URL=https://helaxis.example
+VETTA_MAINTAINER_EMAIL=release@helaxis.example
 ```
+
+Linux 包需填写自有 HTTPS 官网和联系邮箱，打包会将这些值写入发行方元数据。
 
 构建环境**不接受** `VETTA_SERVER_URL` / `VETTA_SITE_URL`——登录、官方市场与远程模型目录都不在产物里，配置它们会直接让前置检查失败。
 
@@ -59,12 +54,12 @@ bun run pack:test                           # 等价于 VETTA_BUILD_ENV=test
 
 ### 参考：典型的 `.env.production`
 
-本团队官方发版用的配置，供参考——你的生产端点、更新源、租户大概率不同：
+自建 generic 更新源的示例——请替换成你实际托管的更新端点与存储桶：
 
 ```bash
 VETTA_UPDATE_PROVIDER=generic
-VETTA_UPDATE_URL=https://releases.openvetta.com/desktop/stable
-VETTA_R2_BUCKET=vetta-releases
+VETTA_UPDATE_URL=https://updates.example.com/desktop/stable
+VETTA_R2_BUCKET=your-release-bucket
 VETTA_R2_PREFIX=desktop/stable
 VETTA_TENANT=common
 VETTA_SPEECH_INPUT_ENABLED=false
@@ -73,22 +68,14 @@ VETTA_SPEECH_INPUT_ENABLED=false
 ### 参考：典型的 `.env.test`
 
 ```bash
-# 未配置 provider 时默认使用 stable 更新源；测试专用地址可显式覆盖 VETTA_UPDATE_URL。
+# 自建测试更新源示例。
 VETTA_UPDATE_PROVIDER=generic
-VETTA_UPDATE_URL=https://releases.openvetta.com/desktop/test
+VETTA_UPDATE_URL=https://updates.example.com/desktop/test
 ```
 
 ---
 
 ## 变量参考
-
-### 能力市场来源
-
-| 变量 | 说明 |
-| --- | --- |
-| `VETTA_OPEN_MARKETPLACE_REPOSITORY` | 可选的内置 GitHub 源；留空不注册，没有仓库地址默认值 |
-| `VETTA_OPEN_MARKETPLACE_REF` | 分支或标签，缺省 `main` |
-| `VETTA_OPEN_MARKETPLACE_ARCHIVE_URL` | 直接指定归档地址，省略时由仓库与 REF 推导 |
 
 ### 构建期裁剪
 
@@ -108,12 +95,12 @@ VETTA_UPDATE_URL=https://releases.openvetta.com/desktop/test
 
 | 变量 | 说明 |
 | --- | --- |
-| `VETTA_UPDATE_PROVIDER` | `github`（正式发行）或 `generic`（自建更新源） |
-| `VETTA_UPDATE_URL` | `generic` 用，适用于 R2、自建对象存储或任意静态 HTTP/CDN 根路径 |
-| `VETTA_UPDATE_GITHUB_OWNER` · `VETTA_UPDATE_GITHUB_REPO` | `github` 用 |
-| `VETTA_R2_BUCKET` · `VETTA_R2_PREFIX` | R2 上传目标，仅 `publish:updates:r2` 使用 |
+| `VETTA_UPDATE_PROVIDER` | `generic`（自托管 HTTPS 更新源） |
+| `VETTA_UPDATE_URL` | `generic` 用，适用于 R2、自建对象存储或静态 HTTPS/CDN 根路径 |
+| `VETTA_R2_BUCKET` · `VETTA_R2_PREFIX` | R2 bucket 与更新制品上传路径 |
+| `VETTA_HOMEPAGE_URL` · `VETTA_MAINTAINER_EMAIL` | Linux 安装包需要的发行方官网与联系邮箱，不配置时 Linux 打包会报错 |
 
-更新源是构建配置，与操作系统无关；切换 provider 无需修改客户端代码。平台细节见 [macOS](./macos-auto-update.md) 与 [Windows](./windows-auto-update.md)。
+更新源是构建配置，与操作系统无关。三种平台均使用 generic provider 和发行方托管的 HTTPS feed。平台细节见 [macOS](./macos-auto-update.md) 与 [Windows](./windows-auto-update.md)。
 
 ### 可观测性
 
@@ -146,23 +133,27 @@ VETTA_UPDATE_URL=https://releases.openvetta.com/desktop/test
 
 1. **Actions → desktop-release → Run workflow 表单**（仅 `workflow_dispatch`；选 `default` 或留空表示不覆盖）
 2. **Environment / 仓库 Variables**（job 声明了 `environment: desktop-production` 时，Environment 覆盖同名仓库变量）
-3. 内置默认：`VETTA_RELEASE_TARGET=github`（发布到 GitHub Releases）
+3. tag 与 stable/test 发布需配置 `VETTA_R2_BUCKET` 和 HTTPS `VETTA_UPDATE_URL`；系统不会从代码仓库坐标推导发行地址。
 
-GitHub 能力源读取 `VETTA_OPEN_MARKETPLACE_REPOSITORY` Variable，手动运行时可由
-`marketplace_repository` 表单覆盖；均未配置就不内置 GitHub 源。想随安装包提供官方仓库时，将 Variable
-设为 `https://github.com/openvetta/vetta-official-marketplace`，不用修改代码。
+Actions secret 仅供授权构建与发布任务访问。开发版 workflow 保留 30 天的私有构建产物，正式用户通过发行方对象存储和 HTTPS feed 获取安装包与更新清单；GitHub Releases 不接收应用安装包、APK、发布图片或更新 metadata。
 
-**fork 不配任何 Variables 就得到可直接发行的构建。** 官方发版把这些放到 Settings → Environments → `desktop-production` → Environment variables（密钥走 Environment secrets）：
+发布配置放在 Settings → Environments → `desktop-production` → Environment variables：
 
 ```
-VETTA_RELEASE_TARGET = github
-VETTA_UPDATE_PROVIDER = github
+VETTA_UPDATE_PROVIDER = generic
+VETTA_UPDATE_URL = https://updates.example.com/desktop/stable
+VETTA_R2_BUCKET = your-release-bucket
+VETTA_R2_PREFIX = desktop/stable
+VETTA_HOMEPAGE_URL = https://helaxis.example
+VETTA_MAINTAINER_EMAIL = release@helaxis.example
 ```
 
-可选：`VETTA_UPDATE_URL_TEST` / `VETTA_R2_PREFIX_TEST`（以及 `_STABLE`）。手动 Run 时把 channel 选成 `test` 会优先用它们；没有的话，若现有 URL/前缀末段是 `stable`/`test`/`beta`/`prod`/`production`，则改写成 `test`。
+将官网和联系邮箱设置为 `desktop-production` Environment variables；Linux 安装包会展示 helAxis 发行方信息。test 构建切换到 `desktop-test` Environment，该环境也需要配置相同的发行方信息。
 
-表单可以覆盖租户、语音开关、发布目标和通道。**不要在表单里填 R2 key、证书或 DSN**——它们继续走 Secrets。
+test 通道应使用单独的 `desktop-test` environment、bucket prefix、`VETTA_UPDATE_URL_TEST` 和上述发行方官网、联系邮箱。
+
+表单可以覆盖租户、语音开关、更新 URL 和通道。**不要在表单里填 R2 凭据、证书或 DSN**——它们通过 Secrets 注入。
 
 发布矩阵前会先等待独立质量 Job：根 `bun run check`、质量脚本测试、Desktop packaging 合同测试全部通过后才开始平台构建。每个平台构建后还会校验 updater metadata、hash 和 blockmap（macOS 含签名公证）。
 
-匹配 Desktop 版本的 tag，以及解析后 channel 为 `stable` / `test` 的 `workflow_dispatch` 会进入发布流程；其他手动构建只保留 Actions Artifact。每个平台构建完立即上传安装包，更新清单只放到 R2 的 `pending/<版本>/`，由开发者手动上线。表单定义必须在 GitHub 默认分支上才看得到。失败重跑方法见 [发版下载与失败恢复](./release-ci.md)。
+匹配 Desktop 版本的 tag，以及 channel 为 `stable` / `test` 的手动运行会将安装包发布至自有 R2 bucket；其他手动构建只保留权限受仓库保护、保留 30 天的 Actions artifacts。各平台生成的更新清单暂存于 `pending/<版本>/`，待全部桌面平台构建成功后由 `desktop-promote` 发布。GitHub Actions 只负责授权 CI 和 R2 发布，不使用 GitHub Releases 作为面向用户的下载或更新渠道。失败重跑方法见 [发版下载与失败恢复](./release-ci.md)。

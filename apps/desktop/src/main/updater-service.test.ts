@@ -421,7 +421,7 @@ describe("UpdaterService", () => {
 		expect(resolveUpdateMode(input)).toBe(expected);
 	});
 
-	// openvetta/open-vetta#110：MSI/ZIP 没带 app-update.yml，启动、周期与手动检查全部 ENOENT，
+	// addxiaoyi/helvetta#110：MSI/ZIP 没带 app-update.yml，启动、周期与手动检查全部 ENOENT，
 	// 界面却显示「连不上更新服务器」。
 	it("tells a package without an update source to update through its install channel instead of failing every check", async () => {
 		const engine = new FakeUpdateEngine();

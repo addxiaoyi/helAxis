@@ -3,7 +3,7 @@ import { summarizeReleaseNotes } from "./release-notes-format.mjs";
 import { evaluatePreflight } from "./release-preflight.mjs";
 
 const NOTES = [
-	"# Vetta 0.5.70",
+	"# helAxis 0.5.70",
 	"<!-- release-status: unreleased -->",
 	"",
 	"## English",
@@ -28,7 +28,7 @@ const NOTES = [
 	"",
 	"- 第三件事。",
 	"",
-	"**Full Changelog**: https://github.com/openvetta/open-vetta/compare/v0.5.69...v0.5.70",
+	"**Full Changelog**: v0.5.69...v0.5.70",
 	"",
 ].join("\n");
 
@@ -43,7 +43,6 @@ const facts = (overrides = {}) => ({
 	notes: NOTES,
 	localTagExists: false,
 	remoteTagExists: false,
-	githubReleaseExists: false,
 	latestReleased: "0.5.69",
 	allowIrregular: false,
 	branch: "main",
@@ -69,27 +68,22 @@ describe("release preflight", () => {
 	// desktop-release 对版本号不符的 tag 只会静默跳过，这一项必须在推 tag 前拦住。
 	it("blocks a tag that does not match the package, lockfile or notes", () => {
 		const { problems } = evaluatePreflight(
-			facts({ packageVersion: "0.5.69", lockVersion: "0.5.69", notes: NOTES.replace("# Vetta 0.5.70", "# Vetta 0.5.69") }),
+			facts({ packageVersion: "0.5.69", lockVersion: "0.5.69", notes: NOTES.replace("# helAxis 0.5.70", "# helAxis 0.5.69") }),
 		);
 		expect(problems.join("\n")).toMatch(/package\.json 是 0\.5\.69.*静默跳过/);
 		expect(problems.join("\n")).toMatch(/bun\.lock 里桌面端版本是 0\.5\.69/);
-		expect(problems.join("\n")).toMatch(/标题是「# Vetta 0\.5\.69」/);
+		expect(problems.join("\n")).toMatch(/标题是「# helAxis 0\.5\.69」/);
 	});
 
-	it("blocks a version that was already released anywhere", () => {
+	it("blocks a version with an existing tag and released note", () => {
 		const { problems } = evaluatePreflight(
 			facts({
 				localTagExists: true,
 				remoteTagExists: true,
-				githubReleaseExists: true,
 				notes: NOTES.replace("unreleased", "released 2026-10-29"),
 			}),
 		);
-		expect(problems).toHaveLength(4);
-	});
-
-	it("warns instead of guessing when GitHub cannot be queried", () => {
-		expect(evaluatePreflight(facts({ githubReleaseExists: null })).warnings.join()).toMatch(/没能查询 GitHub Release/);
+		expect(problems).toHaveLength(3);
 	});
 
 	it("accepts patch, minor and major steps, holds back skips until confirmed", () => {
@@ -107,7 +101,7 @@ describe("release preflight", () => {
 	});
 
 	it("requires release notes with entries and no placeholders", () => {
-		const empty = "# Vetta 0.5.70\n<!-- release-status: unreleased -->\n";
+		const empty = "# helAxis 0.5.70\n<!-- release-status: unreleased -->\n";
 		expect(evaluatePreflight(facts({ notes: empty })).problems.join()).toMatch(/没有任何条目/);
 		expect(evaluatePreflight(facts({ notes: `${NOTES}- TODO 补一条\n` })).problems.join()).toMatch(/占位文字/);
 		for (const marker of ["（占位）", "[占位]", "占位文字：链接"])
@@ -116,18 +110,18 @@ describe("release preflight", () => {
 	});
 
 	it("blocks a release whose referenced images are not staged locally", () => {
-		const problem = "配图 a.webp 在说明里引用了，但本地没有 .github/release-notes/images/v0.5.70/a.webp";
+		const problem = "配图 a.webp 在说明里引用了，但本地没有 apps/desktop/resources/release-notes/images/v0.5.70/a.webp";
 		expect(evaluatePreflight(facts({ imageProblems: [problem] })).problems).toContain(problem);
 		expect(evaluatePreflight(facts({ imageProblems: [] })).problems).toEqual([]);
 	});
 
 	// 发布说明是 Release 正文，单语或旧结构不能直接发出去。
 	it("requires the bilingual structure and a Full Changelog footer", () => {
-		const singleLanguage = "# Vetta 0.5.70\n<!-- release-status: unreleased -->\n\n## 新增\n\n- 一条\n";
+		const singleLanguage = "# helAxis 0.5.70\n<!-- release-status: unreleased -->\n\n## 新增\n\n- 一条\n";
 		expect(evaluatePreflight(facts({ notes: singleLanguage })).problems.join()).toMatch(/## English/);
-		const withoutFooter = NOTES.replace("**Full Changelog**: https://github.com/openvetta/open-vetta/compare/v0.5.69...v0.5.70", "");
+		const withoutFooter = NOTES.replace("**Full Changelog**: v0.5.69...v0.5.70", "");
 		expect(evaluatePreflight(facts({ notes: withoutFooter })).problems.join()).toMatch(/Full Changelog/);
-		const wrongStart = NOTES.replace("compare/v0.5.69...", "compare/v0.5.68...");
+		const wrongStart = NOTES.replace("Full Changelog**: v0.5.69...", "Full Changelog**: v0.5.68...");
 		expect(evaluatePreflight(facts({ notes: wrongStart })).problems.join()).toMatch(/起点应是上一版 v0\.5\.69/);
 	});
 

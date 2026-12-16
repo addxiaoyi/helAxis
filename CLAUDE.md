@@ -75,7 +75,7 @@
 
 - 用户看不出差别的内部改动（重构、测试、依赖升级、开发文档）不写进用户说明，也不需要单独立条。
 - 站在用户视角描述影响与代价，严禁复述 diff 或罗列函数名。
-- 关联 PR 或 issue 统一使用 `owner/repo#123` 格式（如 `openvetta/open-vetta#8`）。
+- 关联 PR 或 issue 统一使用 `owner/repo#123` 格式（如 `addxiaoyi/helvetta#8`）。
 - 已发布版本的说明文件严禁修改；`apps/desktop/CHANGELOG.md` 自 0.5.58 起冻结，不再追加。
 - **动笔前先看状态标记**：标题下一行的 `<!-- release-status: ... -->` 是 `unreleased` 才能写；是 `released` 或没有标记（按已发布处理）就停下，问用户是否开下一个版本。`node scripts/release/release-notes.mjs --status` 可直接查。
 - 发版、开下一个版本、改这一版的版本号，一律走 `vetta-release` skill。

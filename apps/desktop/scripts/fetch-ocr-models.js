@@ -1,29 +1,36 @@
 // Download PP-OCRv5 ONNX models for the OCR runner.
 //
-// `@ocr-web/models-ppocrv5` only ships URL constants pointing at jsDelivr;
-// at build time we fetch the actual ONNX/dict files into resources/ocr-models/
-// so the packaged app can run completely offline (Electron renderer reads
-// them from the asar via file://). Idempotent: skips files already present
-// with non-zero size.
+// `@ocr-web/models-ppocrv5` ships URL constants for the model files; at build
+// time we fetch the actual ONNX/dict files into resources/ocr-models/ so the
+// packaged app can run completely offline (Electron renderer reads them from
+// the asar via file://). Idempotent: skips files already present with non-zero
+// size.
 //
 // Override the source via env vars when needed:
-//   OCR_MODELS_REPO=bent2685/ocr-web   OCR_MODELS_REF=v0.1.1
+//   OCR_MODELS_REPO=owner/repo   OCR_MODELS_REF=v0.1.1
 
 import { createWriteStream } from "node:fs";
 import { mkdir, rename, stat } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
+import { ppocrV5 } from "@ocr-web/models-ppocrv5";
 
 const projectRoot = join(import.meta.dirname, "..");
 const targetDir = join(projectRoot, "resources/ocr-models");
 
-const REPO = process.env.OCR_MODELS_REPO ?? "bent2685/ocr-web";
+const REPO = process.env.OCR_MODELS_REPO;
 const REF = process.env.OCR_MODELS_REF ?? "v0.1.1";
 const FILES = ["ppocrv5_det.onnx", "ppocrv5_rec.onnx", "ppocrv5_dict.txt"];
+const PACKAGE_URLS = {
+	"ppocrv5_det.onnx": ppocrV5.detection,
+	"ppocrv5_rec.onnx": ppocrV5.recognition,
+	"ppocrv5_dict.txt": ppocrV5.dictionary,
+};
 
 function url(filename) {
-	return `https://cdn.jsdelivr.net/gh/${REPO}@${REF}/models/${filename}`;
+	if (REPO) return `https://cdn.jsdelivr.net/gh/${REPO}@${REF}/models/${filename}`;
+	return PACKAGE_URLS[filename];
 }
 
 async function fileExistsAndNonEmpty(path) {

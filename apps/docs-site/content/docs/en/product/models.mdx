@@ -5,7 +5,7 @@ description: Enable a preset or custom provider, register models, and choose the
 
 Model configuration decides which models regular sessions, knowledge base processing, batch tasks, automations, and Claw can use. Open **Settings → Models**.
 
-The configuration file is `~/.vetta/agent/models.json` (an isolated development environment may use the directory that `VETTA_CONFIG_DIR` points to). When another program rewrites this file, Vetta picks up the new content without a restart.
+The configuration file is `~/.vetta/agent/models.json` (an isolated development environment may use the directory that `VETTA_CONFIG_DIR` points to). When another program rewrites this file, helAxis picks up the new content without a restart.
 
 ## Thinking mode and default model
 
@@ -27,18 +27,18 @@ The configuration file is `~/.vetta/agent/models.json` (an isolated development 
     - Grok
     - Qwen
     - Gemini
-    - Magpie (managed by Magpie, see below)
+    - Magpie (local gateway, see below)
 
     <Steps>
       <Step>
         ### Expand the preset
 
-        In **Preset Providers**, expand the provider you want. Its public model catalog and prices are visible even before you enter a key.
+        In **Preset Providers**, expand a provider. Public models and prices come from bundled or cached metadata. Only **Refresh public catalog online** contacts models.dev. Magpie lists models from your local gateway.
       </Step>
       <Step>
         ### Enter the API key
 
-        Enter the key the provider issued and save it. Vetta uses it to verify the key and fetch the models your account can use. A key that fails verification is not saved.
+        Enter the key the provider issued and save it. helAxis uses it to verify the key and fetch the models your account can use. A key that fails verification is not saved.
       </Step>
       <Step>
         ### Check the model list
@@ -72,22 +72,24 @@ The configuration file is `~/.vetta/agent/models.json` (an isolated development 
 	| Provider name | `Team proxy` | Only used to identify it on this machine |
 	| API type | `OpenAI Compatible` | Must match the upstream protocol |
 	| Base URL | `https://api.example.com/v1` | Check whether it should include `/v1` |
-	| API key | `env:TEAM_MODEL_KEY` | The variable must be visible to the Vetta process |
+	| API key | `env:TEAM_MODEL_KEY` | The variable must be visible to the helAxis process |
 	| Model ID | `team-model-id` | The exact ID the API accepts, not the display name |
   </Tab>
 </Tabs>
 
 ## Magpie
 
-The Magpie row is managed by Magpie. Vetta has no switch, key, or port for it and only shows whether it is connected:
+Connect directly to your local OpenAI-compatible gateway in **Settings → Models → Preset Providers → Magpie**.
 
-- **Managed by Magpie**: it is connected, and the models Magpie provides appear in the model picker.
-- **Not connected · switch Vetta on in Magpie's Agents page to connect**: open Magpie's Agents page and switch Vetta on. **How to connect** shows the full steps.
+1. Start Magpie. Use a gateway key with model access or run `magpie gateway-key add helAxis` in a local terminal to create one.
+2. Open the key editor on the Magpie row and check `http://127.0.0.1:3425/v1`. Adjust the port if needed and keep `/v1`. Use a custom provider for a remote gateway.
+3. Paste the gateway key and enable the provider. helAxis saves the configuration after `GET /v1/models` returns usable models. If the request fails, check the port, key and model permissions.
+4. Select a model or routing group in the model picker. Refresh the model list after changing routes. Chat also requires a working upstream provider in Magpie.
 
-When you switch Vetta on or off in Magpie, its models appear or disappear automatically without restarting Vetta.
+Direct connections use the gateway protocol. The separate `apps/magpie-adapter` module requires a Magpie build that loads `magpie.agent` entries. Building the module alone leaves that integration inactive.
 
 <Callout title="Upgrading from an older version" type="info">
-  A Magpie entry enabled in older Vetta settings is removed on upgrade. Connect again once from Magpie. If your default model was a Magpie model, choose the default model again after connecting.
+  helAxis keeps existing Magpie presets and your default model on startup. Entries marked **Managed by Magpie** remain read-only. Disconnect the integration in Magpie before switching to manual setup.
 </Callout>
 
 ## OpenAI Responses transport

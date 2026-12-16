@@ -30,7 +30,7 @@
 		"fileMissing": "File not found: {{path}}",
 		"openFile": "Open",
 		"revealInFinder": "Reveal in Finder",
-		"openLinkInVetta": "Open in Vetta",
+		"openLinkInVetta": "Open in helAxis",
 		"openLinkInSystemBrowser": "Open in system browser",
 		"copyLink": "Copy link",
 		"revealInExplorer": "Show in Explorer",
@@ -83,7 +83,7 @@
 			"stop": "Stop",
 			"statusExited": "Exited",
 			"detachedBadge": "Detached",
-			"detachedHint": "Processes still running after their command finished (process group {{processGroupId}}). They keep running when Vetta quits; come back to this conversation to stop them."
+			"detachedHint": "Processes still running after their command finished (process group {{processGroupId}}). They keep running when helAxis quits; come back to this conversation to stop them."
 		},
 		"mcpTasks": {
 			"statusWorking": "Working",
@@ -331,7 +331,7 @@
 		"close": "Close"
 	},
 	"appshot": {
-		"errorSelfCapture": "Appshot skipped: the frontmost window is Vetta itself",
+		"errorSelfCapture": "Appshot skipped: the frontmost window is helAxis itself",
 		"errorNoPermission": "Appshot capture failed: Screen Recording and Accessibility permissions are missing. Grant them in Settings › Permissions",
 		"errorHelperFailed": "Appshot capture failed, please try again"
 	},
@@ -342,7 +342,7 @@
 	"mcpElicitation": {
 		"title": "MCP information request",
 		"source": "From {{server}}",
-		"urlNotice": "Vetta opens this address in your system browser only after you confirm.",
+		"urlNotice": "helAxis opens this address in your system browser only after you confirm.",
 		"decline": "Decline",
 		"openAndContinue": "Open and continue",
 		"submit": "Submit",
@@ -436,10 +436,10 @@
 		"write": "Write"
 	},
 	"chatExport": {
-		"defaultSessionName": "Vetta Session"
+		"defaultSessionName": "helAxis Session"
 	},
 	"chatView": {
-		"defaultSessionTitle": "Vetta Session",
+		"defaultSessionTitle": "helAxis Session",
 		"bottomPanelButton": {
 			"closed": "Open bottom panel",
 			"open": "Close bottom panel"
@@ -630,13 +630,13 @@
 		},
 		"placeholder": {
 			"defaults": [
-				"Ask Vetta, use / for skills, @ to reference files",
+				"Ask helAxis, use / for skills, @ to reference files",
 				"Describe the task, press ⏎ to send",
 				"Paste a screenshot or @ a file to get started"
 			],
 			"noSession": "Select or create a session to start",
 			"suggestion": "Tab ⇥  {{suggestion}}",
-			"thinking": "Vetta is thinking…"
+			"thinking": "helAxis is thinking…"
 		},
 		"mention": {
 			"trigger": "Mention members",
@@ -733,7 +733,7 @@
 			}
 		},
 		"assistantMessage": {
-			"predicting": "Vetta is predicting…",
+			"predicting": "helAxis is predicting…",
 			"processing": "Processing…",
 			"waiting": "Waiting for model response",
 			"preparing": "Preparing request",
@@ -826,12 +826,12 @@
 		},
 		"retryIndicator": "Reconnecting ({{attempt}}/{{maxAttempts}})",
 		"retryReason": "Last request failed: {{reason}}",
-		"modelImageInputUnsupported": "{{model}} does not actually accept image input, so Vetta switched to text recognition and kept going. Turn off \"Vision\" for this model in Model settings.",
+		"modelImageInputUnsupported": "{{model}} does not actually accept image input, so helAxis switched to text recognition and kept going. Turn off \"Vision\" for this model in Model settings.",
 		"dismissNotice": "Dismiss",
 		"streamingPhrases": [
-			"Vetta is replying…",
+			"helAxis is replying…",
 			"Please hold on…",
-			"Vetta is working hard…"
+			"helAxis is working hard…"
 		],
 		"copyButton": {
 			"copied": "Copied",
@@ -1015,7 +1015,7 @@
 			"sendFeedback": "Send feedback",
 			"sendFeedbackWithComments": "Send feedback ({{count}})",
 			"stepCommentPlaceholder": "How should this step change…",
-			"subtitle": "Vetta starts working from this plan once you approve it. Nothing is changed before that.",
+			"subtitle": "helAxis starts working from this plan once you approve it. Nothing is changed before that.",
 			"title": "A plan is waiting for your approval"
 		},
 		"switchFailed": "Couldn't switch plan mode",
@@ -1056,7 +1056,7 @@
 		"nextButton": "Next",
 		"questionTabLabel": "Question {{number}}",
 		"submitButton": "Submit",
-		"title": "Vetta needs your choice"
+		"title": "helAxis needs your choice"
 	},
 	"sandboxGrantsBadge": {
 		"revoke": "Revoke",
@@ -1070,7 +1070,7 @@
 	},
 	"sessionOpenFailed": {
 		"title": "Couldn't open the conversation",
-		"noModel": "No model is available. Add a model provider in Settings, or connect Vetta in Magpie.",
+		"noModel": "No model is available. Configure a provider in Settings.",
 		"invalidModelConfig": "Configured model providers have invalid settings, so no model is available: {{reason}}",
 		"allProvidersDisabled": "All configured model providers are currently disabled. Enable one in Settings or add a new provider.",
 		"openModelSettings": "Set up models"
@@ -1104,7 +1104,7 @@
 			"loadPrefix": "Failed to load: "
 		},
 		"export": {
-			"defaultTitle": "Vetta Session"
+			"defaultTitle": "helAxis Session"
 		},
 		"exportButton": {
 			"title": "Export full session as HTML"
@@ -1230,7 +1230,7 @@
 	},
 	"mcpApp": {
 		"externalAccess": "This MCP App declares access to {{count}} external domain(s)",
-		"permissionsDenied": "This MCP App requested device permissions; Vetta has not granted them",
+		"permissionsDenied": "This MCP App requested device permissions; helAxis has not granted them",
 		"title": "MCP App"
 	},
 	"usageBar": {

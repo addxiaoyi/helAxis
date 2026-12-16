@@ -41,7 +41,7 @@ interface ChannelPresentation {
 export function ImBridgeSettingsView({ model }: { model: ImBridgeSettingsModel }): JSX.Element {
 	const { t } = useTranslation("settings");
 	const config = model.config;
-	useSettingsPageHeader({ title: "Vetta Claw" });
+	useSettingsPageHeader({ title: t("tabIm") });
 
 	if (!config) {
 		return (

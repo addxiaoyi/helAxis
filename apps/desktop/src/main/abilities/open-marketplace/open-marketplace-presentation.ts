@@ -406,6 +406,7 @@ export function loadOpenMarketplacePresentation(
 	sourceDir: string,
 	ability: MarketplaceAbilityManifest,
 	marketplaceVersion: string,
+	assetUrlResolver?: PresentationAssetUrlResolver,
 ): OpenMarketplacePresentation | null {
-	return loadAbilityPackagePresentation(sourceDir, ability, marketplaceVersion);
+	return loadAbilityPackagePresentation(sourceDir, ability, marketplaceVersion, assetUrlResolver);
 }

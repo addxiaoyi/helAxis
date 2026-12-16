@@ -6,6 +6,10 @@ import { createElement, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MAGPIE_PLUGIN_NAME, useMagpieHandoverDialogModel } from "./useMagpieHandoverDialogModel";
 
+const navigation = vi.hoisted(() => ({ navigate: vi.fn() }));
+
+vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigation.navigate }));
+
 vi.mock("react-i18next", () => {
 	const translation = { t: (key: string) => key };
 	return { useTranslation: () => translation };
@@ -15,13 +19,10 @@ vi.mock("react-i18next", () => {
 let nextNotice: { defaultModelCleared: boolean; noProvidersLeft: boolean } | null = null;
 let noticesTaken = 0;
 const clipboardWrites: string[] = [];
-const openedUrls: string[] = [];
+const navigate = navigation.navigate;
 const takeMagpieHandoverNotice = async () => {
 	noticesTaken += 1;
 	return nextNotice;
-};
-const openExternal = async (url: string) => {
-	openedUrls.push(url);
 };
 const writeText = async (text: string) => {
 	clipboardWrites.push(text);
@@ -29,7 +30,9 @@ const writeText = async (text: string) => {
 
 vi.stubGlobal(
 	"window",
-	Object.assign(globalThis.window, { vetta: { models: { takeMagpieHandoverNotice }, shell: { openExternal } } }),
+	Object.assign(globalThis.window, {
+		vetta: { models: { takeMagpieHandoverNotice } },
+	}),
 );
 Object.defineProperty(globalThis.navigator, "clipboard", { value: { writeText }, configurable: true });
 
@@ -45,7 +48,7 @@ describe("Magpie 接入方式变化提示", () => {
 		nextNotice = null;
 		noticesTaken = 0;
 		clipboardWrites.length = 0;
-		openedUrls.length = 0;
+		navigate.mockClear();
 	});
 
 	it("本次启动删过旧配置时弹出,并说明默认模型被清掉了", async () => {
@@ -73,7 +76,7 @@ describe("Magpie 接入方式变化提示", () => {
 		expect(result.current.visible).toBe(false);
 	});
 
-	it("复制官方插件名并短暂显示已复制,说明链接指向官方插件仓库", async () => {
+	it("复制 Magpie 插件名并打开应用内能力市场", async () => {
 		nextNotice = { defaultModelCleared: false, noProvidersLeft: false };
 		const { result } = renderModel();
 		await waitFor(() => expect(result.current.visible).toBe(true));
@@ -85,7 +88,7 @@ describe("Magpie 接入方式变化提示", () => {
 		expect(result.current.copied).toBe(true);
 
 		result.current.onOpenGuide();
-		expect(openedUrls).toEqual(["https://github.com/openvetta/magpie-vetta#readme"]);
+		expect(navigate).toHaveBeenCalledWith({ to: "/abilities" });
 	});
 
 	it("从设置打开时是接入指南:不提移除,也没有默认模型提示", async () => {

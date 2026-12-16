@@ -21,24 +21,30 @@ test("accepts a Windows build with a generic updater", () => {
 	assert.deepEqual(config.platformTags, ["win32-x64"]);
 });
 
-test("creates deterministic open-source defaults while preserving fork coordinates", () => {
+test("uses an explicit generic feed for open-source builds", () => {
 	const env = createOpenSourceBuildEnvironment({
 		VETTA_SERVER_URL: "https://commercial.example.com",
-		VETTA_UPDATE_GITHUB_OWNER: "example",
-		VETTA_UPDATE_GITHUB_REPO: "example-desktop",
-		VETTA_OPEN_MARKETPLACE_REPOSITORY: "example/marketplace",
+		VETTA_UPDATE_URL: "https://updates.example.com/desktop/stable",
 	});
 	assert.equal(env.VETTA_CLOUD_ENABLED, undefined);
 	assert.equal(env.VETTA_SERVER_URL, "");
-	assert.equal(env.VETTA_UPDATE_PROVIDER, "github");
-	assert.equal(env.VETTA_UPDATE_GITHUB_OWNER, "example");
-	assert.equal(env.VETTA_OPEN_MARKETPLACE_REPOSITORY, "example/marketplace");
+	assert.equal(env.VETTA_UPDATE_PROVIDER, "generic");
+	assert.equal(env.VETTA_UPDATE_URL, "https://updates.example.com/desktop/stable");
 });
 
-test("accepts an open-source Linux build", () => {
+test("accepts an open-source Linux build without an updater source", () => {
 	const config = validateDesktopBuildEnvironment({ env: openSourceEnv, platform: "linux", arch: "x64" });
-	assert.equal(config.updateConfig.provider, "github");
+	assert.equal(config.updateConfig, undefined);
 	assert.deepEqual(config.platformTags, ["linux-x64"]);
+});
+
+test("accepts an open-source macOS build without Linux publisher details", () => {
+	const config = validateDesktopBuildEnvironment({
+		env: { VETTA_VENDOR_PLATFORM: "darwin-arm64" },
+		platform: "darwin",
+		arch: "arm64",
+	});
+	assert.deepEqual(config.platformTags, ["darwin-arm64"]);
 });
 
 test("does not supply a hard-coded marketplace in open-source build environments", () => {
@@ -86,20 +92,13 @@ test("rejects server urls in any build", () => {
 	}
 });
 
-test("requires a secure production updater and valid GitHub coordinates", () => {
+test("requires a secure production updater", () => {
 	assert.throws(
 		() =>
 			validateDesktopBuildEnvironment({
 				env: { ...windowsEnv, VETTA_UPDATE_URL: "http://releases.example.com/desktop/stable" },
 			}),
 		/VETTA_UPDATE_URL must use https/,
-	);
-	assert.throws(
-		() =>
-			validateDesktopBuildEnvironment({
-				env: { ...openSourceEnv, VETTA_UPDATE_GITHUB_OWNER: "invalid/owner" },
-			}),
-		/VETTA_UPDATE_GITHUB_OWNER/,
 	);
 });
 

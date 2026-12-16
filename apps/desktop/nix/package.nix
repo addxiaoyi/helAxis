@@ -6,6 +6,9 @@
   desktop-file-utils,
   fetchurl,
   nix,
+  releaseHash,
+  releaseUrl,
+  version,
   util-linux,
   writeShellApplication,
   writeShellScript,
@@ -14,7 +17,7 @@
 let
   storeView = "/.vetta-store";
   sandbox = writeShellApplication {
-    name = "vetta-sandbox-store";
+    name = "helaxis-sandbox-store";
     runtimeInputs = [
       bubblewrap
       coreutils
@@ -25,12 +28,11 @@ let
   };
 in
 appimageTools.wrapType2 (finalAttrs: {
-  pname = "vetta";
-  version = "0.6.38";
-
+  pname = "helaxis";
+  inherit version;
   src = fetchurl {
-    url = "https://github.com/openvetta/open-vetta/releases/download/v${finalAttrs.version}/Vetta-${finalAttrs.version}.AppImage";
-    hash = "sha256-J55CbQhueI6Lc77/BhZ9hn0nf30zWGDW2qGD3uBlqcw=";
+    url = releaseUrl;
+    hash = releaseHash;
   };
 
   # AppRun uses unshare to detect whether the Chromium sandbox can run.
@@ -41,13 +43,12 @@ appimageTools.wrapType2 (finalAttrs: {
   ];
   extraPreBwrapCmds =
     let
-      bwrap = writeShellScript "vetta-bwrap" ''
+      bwrap = writeShellScript "helaxis-bwrap" ''
         exec ${util-linux}/bin/unshare --map-current-user --mount --keep-caps \
           ${lib.getExe sandbox} ${finalAttrs.finalPackage.fhsenv} ${storeView} "$@"
       '';
     in
     ''
-      # Nix manages updates for this installation.
       unset APPIMAGE
       export VETTA_LINUX_BWRAP_PATH="''${VETTA_LINUX_BWRAP_PATH-${bwrap}}"
     '';
@@ -55,18 +56,17 @@ appimageTools.wrapType2 (finalAttrs: {
   nativeBuildInputs = [ desktop-file-utils ];
 
   extraInstallCommands = ''
-    cp ${finalAttrs.contents}/*.desktop vetta.desktop
+    cp ${finalAttrs.contents}/*.desktop helaxis.desktop
     desktop-file-install --dir="$out/share/applications" \
-      --set-key=Exec --set-value="$out/bin/vetta %U" \
+      --set-key=Exec --set-value="$out/bin/helaxis %U" \
       --set-key=StartupWMClass --set-value=vetta \
-      --remove-key=X-AppImage-Version vetta.desktop
+      --remove-key=X-AppImage-Version helaxis.desktop
     cp -r ${finalAttrs.contents}/usr/share/icons "$out/share/"
     install -Dm444 -t "$out/share/mime/packages" ${finalAttrs.contents}/usr/share/mime/packages/Vetta.xml
   '';
 
   meta = {
-    description = "Vetta AI agent desktop application";
-    homepage = "https://www.openvetta.com";
+    description = "helAxis AI agent desktop application";
     platforms = [ "x86_64-linux" ];
     license = lib.licenses.asl20;
   };

@@ -150,7 +150,7 @@ describe("CommandMenuView", () => {
 		const groups = [
 			group({
 				items: [
-					item({ id: "p1", title: "openvetta", titleHighlights: [{ start: 4, end: 9 }] }),
+					item({ id: "p1", title: "helvetta", titleHighlights: [{ start: 3, end: 8 }] }),
 				],
 			}),
 		];
@@ -159,7 +159,7 @@ describe("CommandMenuView", () => {
 		const hits = Array.from(container.querySelectorAll(".text-primary")).map((node) => node.textContent);
 		expect(hits).toContain("vetta");
 		// 拆成多个 span 后可访问名会被插入空格，故按原始文本断言拼接无损。
-		expect(screen.getByRole("option").textContent).toBe("openvetta");
+		expect(screen.getByRole("option").textContent).toBe("helvetta");
 	});
 
 	it("lets a long subtitle give way instead of squeezing the title", () => {
@@ -169,7 +169,7 @@ describe("CommandMenuView", () => {
 					item({
 						id: "a1",
 						title: "vetta-testing",
-						subtitle: "为 OpenVetta 的功能变更、Bug 修复、重构、公共合同和 UI 交互设计、编写或审查测试",
+						subtitle: "为 helAxis 的功能变更、Bug 修复、重构、公共合同和 UI 交互设计、编写或审查测试",
 					}),
 				],
 			}),

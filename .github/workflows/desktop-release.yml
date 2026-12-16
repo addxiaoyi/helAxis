@@ -6,14 +6,6 @@ on:
       - "v*"
   workflow_dispatch:
     inputs:
-      marketplace_repository:
-        description: "Optional GitHub marketplace source. Empty keeps Environment / repo value."
-        type: string
-        required: false
-      marketplace_ref:
-        description: "Optional marketplace Git ref. Empty keeps Environment / repo value, then lets Desktop choose gh-pages for the official source and main for forks."
-        type: string
-        required: false
       tenant:
         description: "VETTA_TENANT override (packages/plugins/tenants.json)."
         type: string
@@ -40,17 +32,12 @@ on:
         description: "VETTA_R2_PREFIX override (publish job only)."
         type: string
         required: false
-      release_target:
-        description: "Where a matching tag or stable/test dispatch publishes. default = VETTA_RELEASE_TARGET or github."
-        type: choice
-        options: [default, r2, github]
-        default: default
       notes:
         description: "Shown on the run summary. Not a secret; do not paste keys."
         type: string
         required: false
       auto_promote:
-        description: "Publish R2 update metadata automatically once every platform build succeeds. Off = run desktop-promote yourself."
+        description: "Publish self-hosted update metadata after every platform build succeeds. Off = run desktop-promote yourself."
         type: boolean
         default: true
 
@@ -69,12 +56,9 @@ jobs:
       build-version: ${{ steps.config.outputs.build_version }}
       release-version: ${{ steps.version.outputs.release-version }}
       channel: ${{ steps.config.outputs.channel }}
-      marketplace_repository: ${{ steps.config.outputs.marketplace_repository }}
-      marketplace_ref: ${{ steps.config.outputs.marketplace_ref }}
       notes: ${{ steps.config.outputs.notes }}
       r2_bucket: ${{ steps.config.outputs.r2_bucket }}
       r2_prefix: ${{ steps.config.outputs.r2_prefix }}
-      release_target: ${{ steps.config.outputs.release_target }}
       speech_input: ${{ steps.config.outputs.speech_input }}
       tenant: ${{ steps.config.outputs.tenant }}
       update_provider: ${{ steps.config.outputs.update_provider }}
@@ -82,6 +66,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
       - name: Match workflow event to desktop version
         id: scope
@@ -112,29 +98,23 @@ jobs:
           REF_TYPE: ${{ github.ref_type }}
           INPUT_BUILD_VERSION: ${{ github.event.inputs.build_version }}
           INPUT_CHANNEL: ${{ github.event.inputs.channel }}
-          INPUT_MARKETPLACE_REPOSITORY: ${{ github.event.inputs.marketplace_repository }}
-          INPUT_MARKETPLACE_REF: ${{ github.event.inputs.marketplace_ref }}
           INPUT_NOTES: ${{ github.event.inputs.notes }}
           INPUT_R2_PREFIX: ${{ github.event.inputs.r2_prefix }}
-          INPUT_RELEASE_TARGET: ${{ github.event.inputs.release_target }}
           INPUT_SPEECH_INPUT: ${{ github.event.inputs.speech_input }}
           INPUT_TENANT: ${{ github.event.inputs.tenant }}
           INPUT_UPDATE_URL: ${{ github.event.inputs.update_url }}
-          VAR_MARKETPLACE_REPOSITORY: ${{ vars.VETTA_OPEN_MARKETPLACE_REPOSITORY }}
-          VAR_MARKETPLACE_REF: ${{ vars.VETTA_OPEN_MARKETPLACE_REF }}
           VAR_R2_BUCKET: ${{ vars.VETTA_R2_BUCKET }}
           VAR_R2_PREFIX: ${{ vars.VETTA_R2_PREFIX }}
           VAR_R2_PREFIX_STABLE: ${{ vars.VETTA_R2_PREFIX_STABLE }}
           VAR_R2_PREFIX_TEST: ${{ vars.VETTA_R2_PREFIX_TEST }}
           VAR_RELEASE_CHANNEL: ${{ vars.VETTA_RELEASE_CHANNEL }}
           VAR_TEST_BUILD_VERSION: ${{ vars.VETTA_TEST_BUILD_VERSION }}
-          VAR_RELEASE_TARGET: ${{ vars.VETTA_RELEASE_TARGET }}
           VAR_SPEECH_INPUT: ${{ vars.VETTA_SPEECH_INPUT_ENABLED }}
           VAR_TENANT: ${{ vars.VETTA_TENANT }}
           VAR_UPDATE_URL: ${{ vars.VETTA_UPDATE_URL }}
           VAR_UPDATE_URL_STABLE: ${{ vars.VETTA_UPDATE_URL_STABLE }}
           VAR_UPDATE_URL_TEST: ${{ vars.VETTA_UPDATE_URL_TEST }}
-        run: node scripts/release/resolve-desktop-release-config.mjs --github-output >> "${GITHUB_OUTPUT}"
+        run: node scripts/release/resolve-desktop-release-config.mjs --workflow-output >> "${GITHUB_OUTPUT}"
 
       - name: Resolve release version
         if: steps.scope.outputs.should-build == 'true'
@@ -149,12 +129,9 @@ jobs:
         env:
           OUTPUT_BUILD_VERSION: ${{ steps.config.outputs.build_version }}
           OUTPUT_CHANNEL: ${{ steps.config.outputs.channel }}
-          OUTPUT_MARKETPLACE_REPOSITORY: ${{ steps.config.outputs.marketplace_repository }}
-          OUTPUT_MARKETPLACE_REF: ${{ steps.config.outputs.marketplace_ref }}
           OUTPUT_NOTES: ${{ steps.config.outputs.notes }}
           OUTPUT_R2_BUCKET: ${{ steps.config.outputs.r2_bucket }}
           OUTPUT_R2_PREFIX: ${{ steps.config.outputs.r2_prefix }}
-          OUTPUT_RELEASE_TARGET: ${{ steps.config.outputs.release_target }}
           OUTPUT_SHOULD_PUBLISH: ${{ steps.config.outputs.should_publish }}
           OUTPUT_SPEECH_INPUT: ${{ steps.config.outputs.speech_input }}
           OUTPUT_TENANT: ${{ steps.config.outputs.tenant }}
@@ -171,6 +148,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
@@ -194,8 +173,7 @@ jobs:
         working-directory: apps/im-gateway
         run: go test ./...
 
-      # 发布说明就是 GitHub Release 的正文。放在这里失败，而不是等四个平台
-      # 签名公证跑完两小时后才发现没有正文可发。
+      # 发布说明在打包后随安装包离线展示。
       - name: Verify release notes exist
         run: node scripts/release/release-notes.mjs --check
 
@@ -205,8 +183,8 @@ jobs:
       - name: Test quality and release configuration
         run: bun run test:quality
 
-      - name: Test Android release and GitHub installer publishing
-        run: bun scripts/quality/run-vitest.mjs --run scripts/release/prepare-android-release.test.mjs scripts/release/publish-github-installers.test.mjs
+      - name: Test Android release packaging
+        run: bun scripts/quality/run-vitest.mjs --run scripts/release/prepare-android-release.test.mjs
 
       - name: Verify Desktop packaging contract
         run: bun run verify:desktop:contracts
@@ -223,9 +201,9 @@ jobs:
     # 公证，比未签名构建多出 10~30 分钟。
     timeout-minutes: 120
     environment: ${{ needs.prepare.outputs.channel == 'test' && 'desktop-test' || 'desktop-production' }}
-    # 每个平台构建完直接把安装包追加到 GitHub Release，需要写 Release 的权限。
+    # 各平台将更新制品写入发行方托管的 R2。
     permissions:
-      contents: write
+      contents: read
     strategy:
       fail-fast: false
       matrix:
@@ -266,6 +244,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
       - name: Prepare Windows sandbox
         if: runner.os == 'Windows'
@@ -381,12 +361,9 @@ jobs:
         env:
           OUTPUT_BUILD_VERSION: ${{ needs.prepare.outputs.build-version }}
           OUTPUT_CHANNEL: ${{ needs.prepare.outputs.channel }}
-          OUTPUT_MARKETPLACE_REPOSITORY: ${{ needs.prepare.outputs.marketplace_repository }}
-          OUTPUT_MARKETPLACE_REF: ${{ needs.prepare.outputs.marketplace_ref }}
           OUTPUT_NOTES: ${{ needs.prepare.outputs.notes }}
           OUTPUT_R2_BUCKET: ${{ needs.prepare.outputs.r2_bucket }}
           OUTPUT_R2_PREFIX: ${{ needs.prepare.outputs.r2_prefix }}
-          OUTPUT_RELEASE_TARGET: ${{ needs.prepare.outputs.release_target }}
           OUTPUT_SHOULD_PUBLISH: ${{ needs.prepare.outputs.should-publish }}
           OUTPUT_SPEECH_INPUT: ${{ needs.prepare.outputs.speech_input }}
           OUTPUT_TENANT: ${{ needs.prepare.outputs.tenant }}
@@ -399,8 +376,8 @@ jobs:
         env:
           # 由 prepare 解析：dispatch 表单 > desktop-production Environment/仓库 Variables。
           # 空 optional 键不会写入 GITHUB_ENV。
-          VETTA_UPDATE_GITHUB_OWNER: ${{ github.repository_owner }}
-          VETTA_UPDATE_GITHUB_REPO: ${{ github.event.repository.name }}
+          VETTA_HOMEPAGE_URL: ${{ vars.VETTA_HOMEPAGE_URL }}
+          VETTA_MAINTAINER_EMAIL: ${{ vars.VETTA_MAINTAINER_EMAIL }}
         run: bun run ${{ matrix.command }}
 
       # 更新清单改名前校验：verify-update-artifacts 按 latest-mac.yml 识别 macOS。
@@ -409,6 +386,14 @@ jobs:
         if: needs.prepare.outputs.should-publish == 'true' && runner.os != 'Windows'
         working-directory: apps/desktop
         run: node scripts/verify-update-artifacts.mjs
+
+      - name: Verify Linux package publisher metadata
+        if: needs.prepare.outputs.should-publish == 'true' && runner.os == 'Linux'
+        working-directory: apps/desktop
+        env:
+          VETTA_HOMEPAGE_URL: ${{ vars.VETTA_HOMEPAGE_URL }}
+          VETTA_MAINTAINER_EMAIL: ${{ vars.VETTA_MAINTAINER_EMAIL }}
+        run: node scripts/verify-linux-packages.mjs
 
       - name: Name macOS update metadata per architecture
         if: matrix.macArch != ''
@@ -422,7 +407,8 @@ jobs:
         shell: bash
         run: mv release/latest.yml "release/latest-win-${{ matrix.winArch }}.yml"
 
-      - name: Upload updater artifacts
+      - name: Upload installers and update metadata as a private workflow artifact
+        if: needs.prepare.outputs.should-publish != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: desktop-${{ matrix.platform }}
@@ -441,26 +427,14 @@ jobs:
             apps/desktop/release/*.zip
             apps/desktop/release/latest*.yml
 
-      # 各平台构建完立即上传自己的安装包，不等其他平台。更新清单（latest*.yml）
-      # 只放到 <prefix>/pending/<版本>/，客户端读不到；何时上线由开发者手动决定。
       - name: Publish installers to R2 and stage update metadata
-        if: needs.prepare.outputs.should-publish == 'true' && needs.prepare.outputs.release_target == 'r2'
+        if: needs.prepare.outputs.should-publish == 'true'
         working-directory: apps/desktop
         env:
           VETTA_R2_ACCOUNT_ID: ${{ secrets.VETTA_R2_ACCOUNT_ID }}
           VETTA_R2_ACCESS_KEY_ID: ${{ secrets.VETTA_R2_ACCESS_KEY_ID }}
           VETTA_R2_SECRET_ACCESS_KEY: ${{ secrets.VETTA_R2_SECRET_ACCESS_KEY }}
         run: node scripts/publish-update-artifacts-r2.mjs --stage-metadata
-
-      # R2 是更新源，GitHub Release 是对外的下载入口和版本说明归档，两者同时发布；
-      # test 渠道的构建不进正式 Release 列表。第一个完成的平台创建 Release，
-      # 其余平台追加安装包；更新清单不上传，由开发者自行处理。
-      - name: Add installers to GitHub Release
-        if: needs.prepare.outputs.should-publish == 'true' && needs.prepare.outputs.channel != 'test'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_VERSION: ${{ needs.prepare.outputs.release-version }}
-        run: node scripts/release/publish-github-installers.mjs --platform desktop --directory apps/desktop/release
 
   android:
     name: build and publish signed arm64 APK
@@ -470,10 +444,12 @@ jobs:
     timeout-minutes: 45
     environment: desktop-production
     permissions:
-      contents: write
+      contents: read
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -517,7 +493,7 @@ jobs:
           node scripts/release/prepare-android-release.mjs --stage-apk apps/mobile/client-android/androidApp/build/outputs/apk/release
           "${ANDROID_HOME}/build-tools/36.0.0/apksigner" verify --verbose "${VETTA_ANDROID_APK_PATH}"
 
-      - name: Upload signed Android APK
+      - name: Upload signed APK as a private workflow artifact
         uses: actions/upload-artifact@v4
         with:
           name: apk
@@ -527,11 +503,15 @@ jobs:
           compression-level: 0
           overwrite: true
 
-      - name: Add Android APK to GitHub Release
+      - name: Publish signed Android APK to R2
         env:
-          GH_TOKEN: ${{ github.token }}
+          VETTA_R2_ACCOUNT_ID: ${{ secrets.VETTA_R2_ACCOUNT_ID }}
+          VETTA_R2_ACCESS_KEY_ID: ${{ secrets.VETTA_R2_ACCESS_KEY_ID }}
+          VETTA_R2_SECRET_ACCESS_KEY: ${{ secrets.VETTA_R2_SECRET_ACCESS_KEY }}
+          VETTA_R2_BUCKET: ${{ needs.prepare.outputs.r2_bucket }}
+          VETTA_R2_PREFIX: ${{ needs.prepare.outputs.r2_prefix }}
           RELEASE_VERSION: ${{ needs.prepare.outputs.release-version }}
-        run: node scripts/release/publish-github-installers.mjs --platform android --directory "${{ runner.temp }}/android-release"
+        run: node scripts/release/publish-android-apk-r2.mjs "${{ runner.temp }}/android-release/Vetta-arm64-v8a.apk"
 
       - name: Clean Android signing key
         if: always()
@@ -541,59 +521,15 @@ jobs:
             rm -f -- "${VETTA_ANDROID_KEYSTORE_PATH}"
           fi
 
-  # 全部平台构建成功后自动上线更新清单；任一平台失败时跳过，修好后重跑失败的平台会一并重跑本任务。
-  # 以 GitHub Release 为更新源的构建没有 R2 暂存目录，仍需手动处理清单。
+  # 全部桌面平台构建成功后自动上线更新清单。
   promote:
     name: promote update metadata
     needs: [prepare, build]
-    if: needs.prepare.outputs.should-publish == 'true' && needs.prepare.outputs.release_target == 'r2' && github.event.inputs.auto_promote != 'false'
+    if: needs.prepare.outputs.should-publish == 'true' && github.event.inputs.auto_promote != 'false'
     permissions:
-      contents: write
+      contents: read
     uses: ./.github/workflows/desktop-promote.yml
     with:
       version: ${{ needs.prepare.outputs.release-version }}
       channel: ${{ needs.prepare.outputs.channel }}
     secrets: inherit
-
-  # GitHub 目标没有 R2 暂存目录：electron-updater 直接读 Release 里的 latest*.yml，
-  # 所以清单只在全部平台构建成功后才上传，之前 Release 里只有安装包，客户端读不到半成品。
-  # 任一平台失败时跳过，修好后重跑失败的平台会一并重跑本任务。
-  publish-github-metadata:
-    name: publish update metadata to GitHub Release
-    needs: [prepare, build]
-    if: needs.prepare.outputs.should-publish == 'true' && needs.prepare.outputs.release_target == 'github' && needs.prepare.outputs.channel != 'test'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    environment: desktop-production
-    permissions:
-      contents: write
-    concurrency:
-      group: desktop-publish-github-metadata
-      cancel-in-progress: false
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: package.json
-
-      - name: Install dependencies
-        uses: ./.github/actions/install-bun-dependencies
-
-      - name: Download update metadata
-        uses: actions/download-artifact@v4
-        with:
-          pattern: desktop-*
-          path: ${{ runner.temp }}/metadata
-          merge-multiple: true
-
-      - name: Merge per-architecture metadata and upload to GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_VERSION: ${{ needs.prepare.outputs.release-version }}
-        shell: bash
-        run: |
-          node apps/desktop/scripts/merge-mac-update-metadata.mjs "${RUNNER_TEMP}/metadata"
-          node apps/desktop/scripts/merge-windows-update-metadata.mjs "${RUNNER_TEMP}/metadata"
-          gh release upload "v${RELEASE_VERSION#v}" "${RUNNER_TEMP}"/metadata/latest*.yml --clobber

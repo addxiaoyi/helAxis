@@ -34,7 +34,7 @@ const LIGHT_ACCENT = "rgb(222, 224, 228)"; // #dee0e4（hover 要比 muted 控�
 const LIGHT_BORDER = "rgb(214, 216, 219)"; // #d6d8db
 const LIGHT_INPUT = LIGHT_BORDER;
 
-export const sandTheme: ThemeDef = {
+export const sandTheme = {
 	id: "sand",
 	label: "Coral",
 	dark: {
@@ -69,4 +69,4 @@ export const sandTheme: ThemeDef = {
 		primaryForeground: PRIMARY_FG,
 		ring: PRIMARY,
 	},
-};
+} as const satisfies ThemeDef;

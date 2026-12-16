@@ -1,5 +1,5 @@
 {
-	"appName": "Vetta",
+	"appName": "helAxis",
 	"actions": {
 		"cancel": "Cancel",
 		"confirm": "Confirm",
@@ -386,8 +386,8 @@
 			"experimentalSectionTitle": "Experimental features",
 			"experimentalSectionDescription": "Same toggles as Settings → Agent. You can adjust them before confirming.",
 			"experimentalFields": {
-				"vettaCli": "Vetta CLI",
-				"vettaCliDesc": "Allow calling local capabilities from the terminal via Vetta CLI",
+				"vettaCli": "helAxis CLI",
+				"vettaCliDesc": "Allow calling local capabilities from the terminal via helAxis CLI",
 				"promptPrediction": "Input prediction",
 				"promptPredictionDesc": "Suggest possible follow-up text while typing; may use a little quota",
 				"agentSkills": "Agent skill extensions",
@@ -547,7 +547,7 @@
 				},
 				"summaries": {
 					"reload": "Load the plugin again so it picks up its latest files.",
-					"uninstall": "The plugin is removed from Vetta, along with the screens and abilities it provides.",
+					"uninstall": "The plugin is removed from helAxis, along with the screens and abilities it provides.",
 					"devWatch": "The plugin loads from its project folder and picks up source changes on its own; stopping hot reload switches it back to the installed copy.",
 					"devWatchStop": "Stop watching the project folder; the plugin loads from its installed copy again."
 				},
@@ -688,12 +688,12 @@
 		"storage": {
 			"ops": {
 				"clean": {
-					"title": "Clean up Vetta storage",
-					"summary": "Only the items you select are cleaned up. The Vetta app verifies sizes, paths and how to restore them.",
+					"title": "Clean up helAxis storage",
+					"summary": "Only the items you select are cleaned up. The helAxis app verifies sizes, paths and how to restore them.",
 					"confirm": "Clean up selected",
 					"badge": "Storage",
 					"selected": "Selected: {{count}}. Deleted directly: {{deleted}}. Moved to Trash: {{trashed}}.",
-					"outdated": "The scan is out of date, so these items can't be verified. Reject this and ask Vetta to scan again."
+					"outdated": "The scan is out of date, so these items can't be verified. Reject this and ask helAxis to scan again."
 				}
 			},
 			"kinds": {
@@ -1049,7 +1049,7 @@
 			"title": "Grant permissions",
 			"subtitle": "Enable screenshots, automation, and system notifications. You can finish this later in Settings",
 			"systemSection": "System permissions",
-			"computerUseTitle": "Vetta Computer Use",
+			"computerUseTitle": "helAxis Computer Use",
 			"computerUseDesc": "A separate helper captures the frontmost window and needs its own Accessibility and Screen Recording grants",
 			"optionalHint": "All permissions are optional. Adjust anytime in Settings → Permissions"
 		},
@@ -1066,7 +1066,7 @@
 			"signedInFallback": "User"
 		},
 		"welcome": {
-			"title": "Welcome to Vetta",
+			"title": "Welcome to helAxis",
 			"subtitle": "Your desktop AI coding assistant is ready. Start with a conversation",
 			"highlights": {
 				"chat": {
@@ -1138,51 +1138,45 @@
 		"downloadingTitle": "Downloading {{version}}",
 		"downloading": "{{progress}}% downloaded. You can close this window; it keeps downloading in the background.",
 		"readyTitle": "{{version}} Is Ready",
-		"readyMessage": "Version {{latestVersion}} has been downloaded (current {{currentVersion}}). Restart Vetta to apply the update.",
+		"readyMessage": "Version {{latestVersion}} has been downloaded (current {{currentVersion}}). Restart helAxis to apply the update.",
 		"installingTitle": "Installing Update",
 		"errorTitle": "Couldn't Check for Updates",
 		"errorFallback": "Can't reach the update server right now. Please try again later.",
-		"currentTitle": "What's New in Vetta {{version}}",
+		"currentTitle": "What's New in helAxis {{version}}",
 		"currentSubtitle": "What this version brings",
 		"currentEmpty": "No release notes for this version.",
 		"earlierTitle": "Earlier versions",
-		"versionHeading": "Vetta {{version}}",
-		"viewAll": "View all release notes",
+		"versionHeading": "helAxis {{version}}",
 		"updateNow": "Update Now"
 	},
 	"magpieHandover": {
-		"eyebrow": "Connection updated",
-		"title": "Magpie's models now connect from Magpie",
-		"description": "The Magpie provider you enabled in Vetta's settings has been removed. Magpie manages it from now on: switch Vetta on in Magpie and its models appear here; switch it off and they're removed.",
-		"stepInstall": "Search for and install the official Vetta plugin on Magpie's Plugins page",
-		"stepConnect": "Switch Vetta on in Magpie's Agents page",
-		"stepUse": "Back in Vetta, pick a Magpie model in the model picker. No restart needed",
-		"pluginPublisher": "Published by openvetta",
-		"copy": "Copy plugin name",
+		"stepInstall": "Start Magpie. Use an existing gateway key or run this command in a terminal to create one.",
+		"stepConnect": "Return to the Magpie row, open the key editor, check the local port and paste the gateway key.",
+		"stepUse": "Save and choose a model or routing group from the model picker.",
+		"pluginPublisher": "Run locally",
+		"copy": "Copy key creation command",
+		"copyFailed": "Copy failed. Enter the command manually.",
 		"copied": "Copied",
-		"defaultModelCleared": "Your default model was a Magpie model; pick it again after connecting.",
-		"noProvidersLeft": "Magpie was your only model source. Until you connect it, no model is available: you can still read past conversations but not send messages. You can also add another provider in Settings.",
-		"primary": "Got it",
-		"guide": "View plugin guide",
+		"primary": "Back to model settings",
 		"close": "Close",
-		"guideEyebrow": "Magpie connection guide",
-		"guideTitle": "Connect Vetta from Magpie",
-		"guideDescription": "Magpie manages its models for Vetta: switch Vetta on in Magpie and its models appear here; switch it off and they're removed. Vetta only shows the connection status."
+		"guideEyebrow": "Magpie · Local gateway",
+		"guideTitle": "Connect Magpie",
+		"guideDescription": "helAxis connects directly to the local gateway at http://127.0.0.1:3425/v1 by default. If you see “Managed by Magpie”, disconnect the integration in Magpie before configuring it manually."
 	},
 	"diagnosticsExport": {
 		"eyebrow": "Report a problem",
 		"title": "Export diagnostics",
 		"description": "When something goes wrong, send the diagnostics package to the developers so they can find the cause faster.",
-		"noCollection": "Vetta doesn't collect any of your data and never uploads the diagnostics package on its own. Nobody else sees it unless you send it yourself.",
+		"noCollection": "helAxis doesn't collect any of your data and never uploads the diagnostics package on its own. Nobody else sees it unless you send it yourself.",
 		"contentsTitle": "What's inside",
 		"contentsLogs": "Recent app log files",
 		"contentsRecentLogs": "Recent in-memory logs from this run",
-		"contentsSystem": "System info: Vetta version, operating system, CPU architecture and UI language",
+		"contentsSystem": "System info: helAxis version, operating system, CPU architecture and UI language",
 		"privacyNote": "Note: the package may contain project paths, file names and error details. Use your judgment before sending it.",
-		"stepsTitle": "How to report",
+		"stepsTitle": "Share diagnostics",
 		"stepExport": "Click the button below and choose where to save the package",
 		"stepDescribe": "Write down what went wrong and how to reproduce it",
-		"stepAttach": "Send the package along with your description to the developers: attach it to a GitHub issue, or share it through a direct message or however you usually reach them",
+		"stepAttach": "Attach the saved package and problem description when contacting your chosen support channel",
 		"export": "Export diagnostics…",
 		"exporting": "Exporting…",
 		"saved": "Saved to ",
@@ -1190,12 +1184,7 @@
 		"showInExplorer": "Show in File Explorer",
 		"showInFolder": "Show in folder",
 		"failed": "Export failed",
-		"openIssue": "Report on GitHub",
 		"close": "Close",
 		"saveDialogTitle": "Save diagnostics package"
-	},
-	"githubStar": {
-		"label": "Star on GitHub",
-		"title": "Star Vetta on GitHub"
 	}
 }

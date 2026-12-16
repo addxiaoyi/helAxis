@@ -30,7 +30,7 @@ export function buildRootMetadata(origin = getSiteOrigin()): Metadata {
 		},
 		description: site.description,
 		applicationName: site.name,
-		authors: [{ name: site.name, url: site.marketingUrl }],
+		authors: [{ name: site.name }],
 		creator: site.name,
 		publisher: site.name,
 		category: "technology",

@@ -30,11 +30,11 @@ export interface PageSchemaInput {
 const DEPRECATED_SCHEMA_TYPES = new Set(["HowTo", "FAQPage", "SpecialAnnouncement", "ClaimReview"]);
 
 export function organizationId(origin = getSiteOrigin()): string {
-	return `${site.marketingUrl}/#organization`;
+	return `${origin}/#organization`;
 }
 
-export function softwareId(): string {
-	return `${site.marketingUrl}/#software`;
+export function softwareId(origin = getSiteOrigin()): string {
+	return `${origin}/#software`;
 }
 
 export function websiteId(origin = getSiteOrigin()): string {
@@ -46,7 +46,7 @@ export function buildOrganizationNode(origin = getSiteOrigin()): JsonLdNode {
 		"@type": "Organization",
 		"@id": organizationId(origin),
 		name: site.name,
-		url: site.marketingUrl,
+		url: `${origin}/`,
 		logo: {
 			"@type": "ImageObject",
 			url: toAbsoluteUrl(site.logoPath, origin),
@@ -60,10 +60,10 @@ export function buildSoftwareApplicationNode(origin = getSiteOrigin()): JsonLdNo
 		"@type": "SoftwareApplication",
 		"@id": softwareId(),
 		name: site.name,
-		url: site.marketingUrl,
+		url: `${origin}/`,
 		applicationCategory: site.applicationCategory,
 		operatingSystem: site.operatingSystem,
-		downloadUrl: site.downloadUrl,
+		downloadUrl: toAbsoluteUrl("/getting-started/installation-and-updates/", origin),
 		image: toAbsoluteUrl(site.logoPath, origin),
 		publisher: { "@id": organizationId(origin) },
 	};
@@ -78,7 +78,7 @@ export function buildWebsiteNode(origin = getSiteOrigin(), language: DocsLanguag
 		url: `${origin}/`,
 		inLanguage: localized.locale,
 		publisher: { "@id": organizationId(origin) },
-		about: { "@id": softwareId() },
+		about: { "@id": softwareId(origin) },
 	};
 }
 
@@ -106,7 +106,7 @@ export function buildWebPageNode(input: PageSchemaInput, origin = getSiteOrigin(
 		description: input.description ?? site.description,
 		inLanguage: localized.locale,
 		isPartOf: { "@id": websiteId(origin) },
-		about: { "@id": softwareId() },
+		about: { "@id": softwareId(origin) },
 		publisher: { "@id": organizationId(origin) },
 		author: { "@id": organizationId(origin) },
 		image: toAbsoluteUrl(site.logoPath, origin),

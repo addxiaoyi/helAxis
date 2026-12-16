@@ -6,7 +6,7 @@ status: accepted
 
 ## 背景
 
-`~/.vetta` 会无提示地增长到十几 GB：npm/pip 下载缓存、每个对话自己的 `node_modules`、构建产物、npx 临时包。用户看不到构成，也没有安全的清理入口（openvetta/open-vetta#103）。
+`~/.vetta` 会无提示地增长到十几 GB：npm/pip 下载缓存、每个对话自己的 `node_modules`、构建产物、npx 临时包。用户看不到构成，也没有安全的清理入口（addxiaoyi/helvetta#103）。
 
 可以清理的内容分两类。缓存一类靠规则就能判定。另一类要结合上下文，比如这个项目还用不用、虚拟环境能不能重建，适合让 Vetta 和用户商量。但让模型直接用 shell 删除，一次路径判断失误就会删掉用户内容。
 

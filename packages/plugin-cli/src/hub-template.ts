@@ -113,7 +113,7 @@ jobs:
 export function renderHubReadme(input: { name: string; repository: string }): string {
 	return `# ${input.name}
 
-A Vetta ability marketplace. Add it in Vetta Desktop under **能力市场 → 添加来源**:
+A helAxis ability marketplace. Add it in helAxis Desktop under **能力市场 → 添加来源**:
 
 \`\`\`
 ${input.repository}

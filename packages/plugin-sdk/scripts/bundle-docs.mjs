@@ -17,7 +17,7 @@ const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const destDir = join(packageRoot, "docs");
 const srcDir = process.env.VETTA_PLUGIN_DOCS_SRC
 	? resolve(process.env.VETTA_PLUGIN_DOCS_SRC)
-	: resolve(packageRoot, "../../../docs/plugin");
+	: resolve(packageRoot, "../../docs/plugin");
 
 async function isDirectory(path) {
 	try {

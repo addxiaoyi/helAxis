@@ -16,7 +16,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { releaseNoteTemplate } from "./release-notes-format.mjs";
+import { releaseNoteTemplate, releaseTitle } from "./release-notes-format.mjs";
 import {
 	desktopVersion,
 	parseReleaseStatus,
@@ -134,10 +134,8 @@ export function retarget({ root = repositoryRoot, version, latestReleased, allow
 	const toPath = releaseNotesPath(version);
 	if (existsSync(join(root, toPath))) throw new Error(`${toPath} 已存在`);
 	const text = readFileSync(join(root, fromPath), "utf8")
-		.replace(/^# Vetta .+$/m, `# Vetta ${version}`)
-		.replace(/^(\*\*Full Changelog\*\*: \S*\.\.\.)v\d+\.\d+\.\d+\s*$/m, `$1v${version}`)
-		// 配图地址按 tag 定址，跟着版本号一起改；本地暂存的图片目录也一起改名。
-		.replaceAll(`/releases/download/v${current}/`, `/releases/download/v${version}/`);
+		.replace(/^# (?:helAxis|Vetta) .+$/m, `# ${releaseTitle(version)}`)
+		.replace(/^(\*\*Full Changelog\*\*: (?:v)?\d+\.\d+\.\d+\.\.\.)(?:v)?\d+\.\d+\.\d+\s*$/m, `$1${version}`);
 	writeFileSync(join(root, fromPath), text);
 	renameSync(join(root, fromPath), join(root, toPath));
 	const imagesFrom = join(root, releaseImagesDir(current));

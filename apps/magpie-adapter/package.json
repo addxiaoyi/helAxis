@@ -1,0 +1,26 @@
+{
+  "name": "helaxis-magpie-adapter",
+  "version": "0.1.0",
+  "description": "helAxis compatibility adapter for Magpie model, MCP, and skill delivery",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "magpie": {
+    "agent": "./dist/index.js",
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiI+PHJlY3QgeD0iMTkiIHk9IjI5IiB3aWR0aD0iNTgiIGhlaWdodD0iMzgiIHJ4PSIxMiIgZmlsbD0iIzExMTIxNSIvPjxwYXRoIGQ9Ik0yMCAzMmg1NnY0SDIweiIgZmlsbD0iI2ZhZmFmOCIvPjxwYXRoIGQ9Ik0yMCA0MWg1NnY0SDIweiIgZmlsbD0iI2ZhZmFmOCIvPjxwYXRoIGQ9Ik0yMCA1MGg1NnY0SDIweiIgZmlsbD0iI2ZhZmFmOCIvPjxjaXJjbGUgY3g9IjM0IiBjeT0iMzciIHI9IjIiIGZpbGw9IiM3OEVBQ0YiLz48Y2lyY2xlIGN4PSIzNCIgY3k9IjQ2IiByPSIyIiBmaWxsPSIjNzhFQUNGIi8+PGNpcmNsZSBjeD0iMzQiIGN5PSI1NSIgcj0iMiIgZmlsbD0iIzc4RUFDRiIvPjxwYXRoIGQ9Ik00OCAzMWg2djI4aC02eiIgZmlsbD0iIzExMTIxNSIvPjxwYXRoIGQ9Ik01MSAzOWwtMyAzdjEwaDN2LTdsMy03eiIgZmlsbD0iI2ZhZmFmOCIvPjxwYXRoIGQ9Ik04MSA2NWwtNyA3SDIyYTcgNyAwIDAgMS03LTd2LTMxYTcgNyAwIDAgMSA3LTdoNTl2MzRoLTEweiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNzhFQUNGIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPg=="
+  },
+  "scripts": {
+    "build": "bun build src/index.ts --outfile dist/index.js --target bun",
+    "typecheck": "bunx tsc --noEmit"
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md",
+    "LICENSE-MIT"
+  ],
+  "devDependencies": {
+    "@types/node": "^22.10.5",
+    "typescript": "^5.9.2"
+  }
+}

@@ -47,7 +47,7 @@ export function ProjectsPanel(props: ProjectsPanelProps): JSX.Element {
 		!model.defaultSessionsLoading &&
 		model.defaultSessions.length === 0 &&
 		model.defaultConversationFilter === "conversation";
-	// 「添加项目」必须始终可达（openvetta/open-vetta#94）：引导卡片不在时，
+	// 「添加项目」必须始终可达：引导卡片不在时，
 	// 没有项目也要露出带「+」的项目区标题。
 	const showAddProjectHeader = !showStartCard && !model.defaultSessionsLoading;
 	// 平铺时项目会话已并入「对话」列表，项目区整体收起，「添加项目」改挂在「对话」标题行。

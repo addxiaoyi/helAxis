@@ -56,14 +56,14 @@ $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
 从仓库根目录进入移动端：
 
 ```powershell
-Set-Location "C:\develop\yiyun\vetta\open-vetta\apps\mobile\client-android"
+Set-Location "C:\develop\helvetta\apps\mobile\client-android"
 .\gradlew.bat :androidApp:assembleDebug --no-daemon
 ```
 
 安装当前 Debug APK：
 
 ```powershell
-$repo = "C:\develop\yiyun\vetta\open-vetta"
+$repo = "C:\develop\helvetta"
 $apk = "$repo\apps\mobile\client-android\androidApp\build\outputs\apk\debug\androidApp-debug.apk"
 & $adb install -r $apk
 & $adb shell am force-stop org.vetta.android
@@ -109,7 +109,7 @@ $testApk = "$repo\apps\mobile\client-android\shared\build\outputs\apk\androidTes
 真实 UI 验证使用仓库提供的隔离实例，避免读取或修改日常 Desktop 配置：
 
 ```powershell
-Set-Location "C:\develop\yiyun\vetta\open-vetta"
+Set-Location "C:\develop\helvetta"
 bun run verify:ui:start:fresh
 bun run verify:ui:status
 ```

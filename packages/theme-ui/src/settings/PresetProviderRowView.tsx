@@ -52,6 +52,7 @@ export interface PresetProviderRowViewLabels {
 export interface PresetProviderRowViewProps {
 	readonly row: PresetProviderRowModelView;
 	readonly draftKey: string;
+	readonly gateway?: { label: string; value: string; onChange: (address: string) => void };
 	readonly saving: boolean;
 	readonly labels: PresetProviderRowViewLabels;
 	readonly onToggleExpanded: () => void;
@@ -71,6 +72,7 @@ export interface PresetProviderRowViewProps {
 export function PresetProviderRowView({
 	row,
 	draftKey,
+	gateway,
 	saving,
 	labels,
 	onToggleExpanded,
@@ -91,8 +93,9 @@ export function PresetProviderRowView({
 	const canEditKey = !managed && !row.offline;
 	const keyDialogOpen = canEditKey && row.isOpen;
 
+	const canSave = Boolean(draftKey.trim() && (!gateway || gateway.value.trim()) && !saving);
 	const tryAdopt = (): void => {
-		if (draftKey.trim() && !saving) onAdopt();
+		if (canSave) onAdopt();
 	};
 
 	return (
@@ -140,7 +143,7 @@ export function PresetProviderRowView({
 				</button>
 
 				<div className="flex h-8 items-center justify-end gap-1.5">
-					{managed && onOpenManagedGuide && (
+					{onOpenManagedGuide && (
 						<Button
 							variant="ghost"
 							size="sm"
@@ -213,6 +216,18 @@ export function PresetProviderRowView({
 						<DialogTitle>{row.displayName}</DialogTitle>
 						<DialogDescription>{labels.apiKeyDirect(row.displayName)}</DialogDescription>
 					</DialogHeader>
+					{gateway && (
+						<label className="flex flex-col gap-2 text-[14px] font-medium text-foreground">
+							{gateway.label}
+							<InputField
+								type="url"
+								value={gateway.value}
+								onChange={gateway.onChange}
+								disabled={saving}
+								className="h-10 rounded-xl px-3.5 text-[15px] md:text-[15px]"
+							/>
+						</label>
+					)}
 					<div className="flex flex-col gap-2">
 						<span className="text-[14px] font-medium text-foreground">
 							{labels.apiKeyLabel}
@@ -254,7 +269,7 @@ export function PresetProviderRowView({
 						<Button variant="ghost" size="sm" onClick={onToggleEditor} disabled={saving}>
 							{labels.cancel}
 						</Button>
-						<Button variant="primary" size="sm" onClick={tryAdopt} disabled={!draftKey.trim() || saving}>
+						<Button variant="primary" size="sm" onClick={tryAdopt} disabled={!canSave}>
 							{row.adopted ? labels.save : labels.enable}
 						</Button>
 					</DialogFooter>

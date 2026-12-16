@@ -8,7 +8,6 @@ import {
 	prepareAndroidRelease,
 	stageAndroidApk,
 } from "./prepare-android-release.mjs";
-import { publishGithubInstallers } from "./publish-github-installers.mjs";
 
 const abi = "arm64-v8a";
 
@@ -54,7 +53,7 @@ function badElement(overrides) {
 }
 
 describe("Android desktop release flow", () => {
-	it("prepares the fixed key and appends the arm64 APK with its own version to the desktop release", () => {
+	it("prepares the fixed signing key and stages the arm64 APK with its own version", () => {
 		const secrets = fixture();
 		const config = parseAndroidReleaseConfig(
 			`vettaAndroidVersionName=1.0\nvettaAndroidVersionCode=1\nvettaAndroidAbi=${abi}\n`,
@@ -69,19 +68,7 @@ describe("Android desktop release flow", () => {
 		const staged = stageAndroidApk(secrets.RUNNER_TEMP, { ...secrets, ...build }, config);
 		expect(staged).toBe(join(secrets.RUNNER_TEMP, "android-release", "Vetta-arm64-v8a.apk"));
 		expect(readFileSync(staged, "utf8")).toBe(`built ${abi} APK`);
-		const uploaded = [];
-		publishGithubInstallers({
-			version: "0.5.62",
-			sha: "a".repeat(40),
-			platform: "android",
-			directory: join(secrets.RUNNER_TEMP, "android-release"),
-			github: ([, operation, tag, ...args]) => {
-				expect(tag).toBe("v0.5.62");
-				if (operation === "upload") uploaded.push(...args.filter((arg) => arg !== "--clobber"));
-				return true;
-			},
-		});
-		expect(uploaded).toEqual([staged]);
+		expect(staged).toMatch(/Vetta-arm64-v8a\.apk$/);
 		const rebuilt = prepareAndroidRelease({ ...secrets, RELEASE_VERSION: "0.5.63" });
 		expect(readFileSync(rebuilt.VETTA_ANDROID_KEYSTORE_PATH)).toEqual(
 			readFileSync(build.VETTA_ANDROID_KEYSTORE_PATH),

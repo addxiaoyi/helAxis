@@ -3,40 +3,29 @@ import { type JSX, type ReactNode, useRef } from "react";
 import { cn, OVERLAY_BACKDROP_CLASS, PANEL_SHADOW_CLASS } from "@vetta-org/ui/utils";
 
 export interface MagpieHandoverDialogViewLabels {
-	/** 标题上方的小字，点明这是一次接入方式的变化。 */
 	readonly eyebrow: string;
 	readonly title: string;
 	readonly description: string;
 	readonly stepInstall: string;
 	readonly stepConnect: string;
 	readonly stepUse: string;
-	/** 要在 Magpie 插件页搜索的包名，做成可复制的小标签。 */
 	readonly pluginName: string;
-	/** 插件名旁的说明，让用户认准官方发布者（如「发布者 openvetta」）。 */
 	readonly pluginPublisher: string;
 	readonly copy: string;
 	readonly copied: string;
-	readonly defaultModelCleared: string;
-	/** 删掉的是用户唯一的服务商：讲明接入前发不了消息。 */
-	readonly noProvidersLeft: string;
+	readonly noProvidersLeft?: string;
 	readonly primary: string;
-	readonly guide: string;
 	readonly close: string;
 }
 
 export interface MagpieHandoverDialogViewProps {
 	readonly visible: boolean;
 	readonly labels: MagpieHandoverDialogViewLabels;
-	/** 默认模型原本是 Magpie 的，随旧配置一起被清掉了。 */
-	readonly defaultModelCleared: boolean;
-	/** 删完后没有别的可用服务商：比默认模型被清掉更要紧，两条都成立时只显示这一条。 */
-	readonly noProvidersLeft: boolean;
 	readonly copied: boolean;
 	/** 顶部两枚图标：Vetta 的应用图标与 Magpie 的服务商图标，由宿主提供。 */
 	readonly vettaIcon: ReactNode;
 	readonly magpieIcon: ReactNode;
 	readonly onCopyPluginName: () => void;
-	readonly onOpenGuide: () => void;
 	readonly onClose: () => void;
 }
 
@@ -47,21 +36,13 @@ const pillClass =
 const iconTileClass =
 	"flex size-16 items-center justify-center overflow-hidden rounded-[18px] bg-white text-neutral-900 shadow-[0_10px_28px_rgba(15,23,42,0.18),0_2px_6px_rgba(15,23,42,0.12)] ring-1 ring-black/5";
 
-/**
- * 升级后告诉老用户：Magpie 改由 Magpie 在其 Agents 页接入 Vetta。
- * 与「版本介绍」同一套外观：大圆角面板、顶部横幅、通栏胶囊主按钮、右上角白色关闭钮。
- * 横幅是静态的两枚图标加一条连线，表示模型从 Magpie 流向 Vetta。
- */
 export function MagpieHandoverDialogView({
 	visible,
 	labels,
-	defaultModelCleared,
-	noProvidersLeft,
 	copied,
 	vettaIcon,
 	magpieIcon,
 	onCopyPluginName,
-	onOpenGuide,
 	onClose,
 }: MagpieHandoverDialogViewProps): JSX.Element {
 	const overlayRef = useRef<HTMLDivElement>(null);
@@ -160,29 +141,12 @@ export function MagpieHandoverDialogView({
 										</li>
 									))}
 								</ol>
-
-								{(noProvidersLeft || defaultModelCleared) && (
-									<div className="mt-3 flex items-start gap-2.5 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3">
-										<span className="mt-0.5 icon-[mdi--information-outline] h-4 w-4 shrink-0 text-amber-500" />
-										<p className="text-[12.5px] leading-relaxed text-foreground/90">
-											{noProvidersLeft ? labels.noProvidersLeft : labels.defaultModelCleared}
-										</p>
-									</div>
-								)}
 							</div>
 						</div>
 
 						<div className="flex flex-col items-center gap-2 px-7 pt-2 pb-6">
 							<button type="button" onClick={onClose} className={pillClass}>
 								{labels.primary}
-							</button>
-							<button
-								type="button"
-								onClick={onOpenGuide}
-								className="inline-flex h-8 items-center gap-1 rounded-full px-3 text-[12.5px] text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
-							>
-								{labels.guide}
-								<span className="icon-[mdi--open-in-new] h-3.5 w-3.5" />
 							</button>
 						</div>
 					</motion.div>

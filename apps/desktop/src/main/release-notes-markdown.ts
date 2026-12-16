@@ -1,5 +1,5 @@
 /**
- * GitHub 更新源下 electron-updater 给出的 releaseNotes 是 GitHub 渲染后的 HTML，
+ * electron-updater 返回的 releaseNotes 可能是渲染后的 HTML，
  * 直接交给 Markdown 渲染会被当成一整段文字挤在一起。这里把常见标签还原成 Markdown；
  * 本来就是 Markdown 的内容（不含块级 HTML 标签）原样返回。
  */
@@ -63,7 +63,7 @@ export function releaseNotesHtmlToMarkdown(input: string): string {
 		return `\n\n${"#".repeat(Number(level))} ${body.replace(/<[^>]+>/g, "").trim()}\n\n`;
 	});
 
-	// 配图：GitHub 可能把地址换成 camo 代理，原地址留在 data-canonical-src 里，优先用原地址。
+	// 图片代理可能重写地址；优先使用原始来源属性。
 	text = text.replace(/<img\b([^>]*)>/gi, (_m, attrs: string) => {
 		const src = attribute(attrs, "data-canonical-src") ?? attribute(attrs, "src");
 		if (!src) return "";

@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { parse } from "yaml";
+import { resolveLinuxPackageMetadata } from "./linux-packaging-contract.mjs";
 
 const execFileAsync = promisify(execFile);
 const packageDir = resolve(import.meta.dirname, "..");
@@ -22,17 +23,30 @@ function requireValue(value, label) {
 	return value.trim();
 }
 
-export function parseDebFields(output) {
+function parseFields(output) {
 	const fields = new Map();
 	for (const line of output.split(/\r?\n/)) {
 		const separator = line.indexOf(":");
 		if (separator <= 0) continue;
 		fields.set(line.slice(0, separator).trim(), line.slice(separator + 1).trim());
 	}
+	return fields;
+}
+
+export function parseDebFields(output) {
+	const fields = parseFields(output);
 	return {
 		name: requireValue(fields.get("Package"), "Debian Package field"),
 		version: requireValue(fields.get("Version"), "Debian Version field"),
 		arch: requireValue(fields.get("Architecture"), "Debian Architecture field"),
+	};
+}
+
+export function parseDebDistributionMetadata(output) {
+	const fields = parseFields(output);
+	return {
+		homepage: requireValue(fields.get("Homepage"), "Debian Homepage field"),
+		maintainer: requireValue(fields.get("Maintainer"), "Debian Maintainer field"),
 	};
 }
 
@@ -50,6 +64,14 @@ export function parseRpmFields(output) {
 		name: requireValue(name, "RPM name"),
 		version: requireValue(version, "RPM version"),
 		arch: requireValue(arch, "RPM architecture"),
+	};
+}
+
+export function parseRpmDistributionMetadata(output) {
+	const [homepage, maintainer] = output.split(/\r?\n/).map((value) => value.trim());
+	return {
+		homepage: requireValue(homepage, "RPM URL field"),
+		maintainer: requireValue(maintainer, "RPM Packager field"),
 	};
 }
 
@@ -75,9 +97,23 @@ function verifyIdentity(format, actual, expected) {
 	}
 }
 
-export function verifyLinuxPackageInspection({ expectedVersion, deb, rpm }) {
+function verifyDistributionMetadata(format, actual, expected) {
+	for (const key of ["homepage", "maintainer"]) {
+		if (actual[key] !== expected[key]) {
+			throw new Error(
+				`[verify-linux-packages] ${format} ${key} ${actual[key]} does not match ${expected[key]}`,
+			);
+		}
+	}
+}
+
+export function verifyLinuxPackageInspection({ expectedVersion, deb, rpm, distributionMetadata }) {
 	verifyIdentity("Debian", deb, { name: "vetta", version: expectedVersion, arch: "amd64" });
 	verifyIdentity("RPM", rpm, { name: "vetta", version: expectedVersion, arch: "x86_64" });
+	if (distributionMetadata) {
+		verifyDistributionMetadata("Debian", deb, distributionMetadata);
+		verifyDistributionMetadata("RPM", rpm, distributionMetadata);
+	}
 	verifyPayload("Debian", deb.paths);
 	verifyPayload("RPM", rpm.paths);
 }
@@ -115,6 +151,7 @@ export async function verifyLinuxPackages({ releaseDir = defaultReleaseDir } = {
 	if (process.platform !== "linux") {
 		throw new Error("[verify-linux-packages] native Linux package verification must run on Linux");
 	}
+	const distributionMetadata = resolveLinuxPackageMetadata();
 	const [expectedVersion, debPath, rpmPath] = await Promise.all([
 		readExpectedVersion(releaseDir),
 		findExactlyOnePackage(releaseDir, ".deb"),
@@ -126,19 +163,27 @@ export async function verifyLinuxPackages({ releaseDir = defaultReleaseDir } = {
 		execFileAsync("rpm", ["-qp", "--queryformat", "%{NAME}\\n%{VERSION}\\n%{ARCH}\\n", rpmPath]),
 		execFileAsync("rpm", ["-qlp", rpmPath]),
 	]);
+	const [debDistributionFields, rpmDistributionFields] = await Promise.all([
+		execFileAsync("dpkg-deb", ["--field", debPath, "Homepage", "Maintainer"]),
+		execFileAsync("rpm", ["-qp", "--queryformat", "%{URL}\\n%{PACKAGER}\\n", rpmPath]),
+	]);
 	const inspection = {
 		deb: {
 			...parseDebFields(debFields.stdout),
+			...parseDebDistributionMetadata(debDistributionFields.stdout),
 			paths: parseDebContents(debContents.stdout),
 		},
 		rpm: {
 			...parseRpmFields(rpmFields.stdout),
+			...parseRpmDistributionMetadata(rpmDistributionFields.stdout),
 			paths: rpmContents.stdout.split(/\r?\n/).filter(Boolean),
 		},
 	};
-	verifyLinuxPackageInspection({ expectedVersion, ...inspection });
-	console.info(`[verify-linux-packages] Debian and RPM packages verified: ${expectedVersion}`);
-	return { version: expectedVersion, ...inspection };
+	verifyLinuxPackageInspection({ expectedVersion, ...inspection, distributionMetadata });
+	console.info(
+		`[verify-linux-packages] Debian and RPM packages verified: ${expectedVersion} (${distributionMetadata.homepage})`,
+	);
+	return { version: expectedVersion, ...inspection, distributionMetadata };
 }
 
 export async function main() {

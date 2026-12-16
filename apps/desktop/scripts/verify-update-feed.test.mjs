@@ -22,30 +22,13 @@ function createFetch() {
 	};
 }
 
-test("resolves provider-specific public feed bases", () => {
+test("resolves a public generic feed base", () => {
 	assert.equal(
 		resolveUpdateFeedBase({
 			env: { VETTA_UPDATE_PROVIDER: "generic", VETTA_UPDATE_URL: "https://updates.example.com/desktop/stable" },
 			version,
 		}),
 		"https://updates.example.com/desktop/stable/",
-	);
-	assert.equal(
-		resolveUpdateFeedBase({
-			env: { VETTA_UPDATE_PROVIDER: "github", VETTA_UPDATE_GITHUB_OWNER: "openvetta", VETTA_UPDATE_GITHUB_REPO: "open-vetta" },
-			version,
-		}),
-		"https://github.com/openvetta/open-vetta/releases/download/v0.5.46/",
-	);
-});
-
-test("accepts a Git tag version with the leading v", () => {
-	assert.equal(
-		resolveUpdateFeedBase({
-			env: { VETTA_UPDATE_PROVIDER: "github", VETTA_UPDATE_GITHUB_OWNER: "openvetta", VETTA_UPDATE_GITHUB_REPO: "open-vetta" },
-		version: "v0.5.46",
-		}),
-		"https://github.com/openvetta/open-vetta/releases/download/v0.5.46/",
 	);
 });
 

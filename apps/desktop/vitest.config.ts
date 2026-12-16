@@ -30,7 +30,7 @@ export default defineConfig({
 			{ find: "@cloud", replacement: resolve(__dirname, "./src/renderer/cloud") },
 			{
 				find: "@vetta-org/plugin-sdk/manifest",
-				replacement: resolve(__dirname, "../../packages/plugins/plugin-sdk/src/manifest.ts"),
+				replacement: resolve(__dirname, "../../packages/plugin-sdk/src/manifest.ts"),
 			},
 			{
 				find: "@vetta/ai/reasoning-presets",

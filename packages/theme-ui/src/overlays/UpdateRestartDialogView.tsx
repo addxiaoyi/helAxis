@@ -3,7 +3,6 @@ import { type JSX, type RefObject, useEffect, useState } from "react";
 import { cn, OVERLAY_BACKDROP_CLASS, PANEL_SHADOW_CLASS } from "@vetta-org/ui/utils";
 import { ReleaseNoteMarkdown, type ReleaseNoteImageTarget } from "./ReleaseNoteMarkdown";
 import { ThemeSurface } from "../appearance/ThemeSurface";
-import { GithubStarLink } from "../shared/GithubStarLink";
 
 /**
  * 更新对话框的底部状态条：检查中 / 下载进度 / 出错。
@@ -40,11 +39,7 @@ export interface UpdateRestartDialogViewProps {
 	readonly earlierReleaseNotes?: ReadonlyArray<UpdateRestartDialogEarlierNote>;
 	/** 「更早的版本」分组标题，有 earlierReleaseNotes 时显示。 */
 	readonly earlierTitle?: string;
-	/** 正文末尾的「查看全部更新记录」链接。 */
-	readonly viewAll?: UpdateRestartDialogAction;
 	readonly status?: UpdateRestartDialogStatus;
-	/** 描述行右侧的「去 GitHub 点 Star」入口。 */
-	readonly githubStar?: UpdateRestartDialogAction;
 	readonly subtitle?: string;
 	readonly title: string;
 	readonly visible: boolean;
@@ -64,7 +59,6 @@ export function UpdateRestartDialogView({
 	earlierReleaseNotes,
 	earlierTitle,
 	emptyText,
-	githubStar,
 	loading = false,
 	onClose,
 	onOpenImage,
@@ -74,7 +68,6 @@ export function UpdateRestartDialogView({
 	status,
 	subtitle,
 	title,
-	viewAll,
 	visible,
 }: UpdateRestartDialogViewProps): JSX.Element {
 	// 滚动后才显示顶部渐隐，初始位置横幅完整露出。
@@ -137,11 +130,9 @@ export function UpdateRestartDialogView({
 									/>
 									<div className={cn("px-7 pt-6", primary ? "pb-32" : "pb-12")}>
 								<h3 className="text-[19px] leading-snug font-semibold tracking-tight text-foreground">{title}</h3>
-								{(subtitle || githubStar) && (
+								{subtitle && (
 									<p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
 										{subtitle}
-										{subtitle && githubStar && " "}
-										{githubStar && <GithubStarLink label={githubStar.label} onClick={githubStar.onClick} />}
 									</p>
 								)}
 								{status && <StatusLine status={status} />}
@@ -163,17 +154,6 @@ export function UpdateRestartDialogView({
 											))}
 										</div>
 									</div>
-								)}
-								{viewAll && (
-									<button
-										type="button"
-										onClick={viewAll.onClick}
-										disabled={viewAll.disabled}
-										className="mt-4 inline-flex items-center gap-1 rounded-sm text-[13px] text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
-									>
-										{viewAll.label}
-										<span className="icon-[mdi--open-in-new] h-3.5 w-3.5" />
-									</button>
 								)}
 								{loading && (
 									<div className="mt-5 flex items-center gap-2 text-[13px] text-muted-foreground">

@@ -18,7 +18,7 @@ const SHADOW_LG = "0px 1px 2px 0px hsl(0 0% 0% / 0.18), 0px 4px 6px -1px hsl(0 0
 const SHADOW_XL = "0px 1px 2px 0px hsl(0 0% 0% / 0.18), 0px 8px 10px -1px hsl(0 0% 0% / 0.18)";
 const SHADOW_2XL = "0px 1px 2px 0px hsl(0 0% 0% / 0.45)";
 
-export const defaultTheme: ThemeDef = {
+export const defaultTheme = {
 	id: "default",
 	label: "Classic",
 	dark: {
@@ -106,4 +106,4 @@ export const defaultTheme: ThemeDef = {
 		shadowXl: SHADOW_XL,
 		shadow2xl: SHADOW_2XL,
 	},
-};
+} as const satisfies ThemeDef;

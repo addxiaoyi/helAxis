@@ -1,6 +1,6 @@
 # @vetta-org/plugin-cli
 
-Create, document and install Vetta Desktop plugins from any directory.
+Create, document and install helAxis Desktop plugins from any directory.
 
 ## Start a plugin
 
@@ -73,8 +73,8 @@ For marketplace schema v3, a plugin may instead list immutable `releases[]` with
 and SHA-256 digests. Its `source.path` then contains presentation files only. `sync --check`
 checks release metadata and reconciles the catalog version with the highest release; the
 Desktop installation verifies the downloaded package. Before advancing a stable marketplace ref,
-run the publication check from a fixed `open-vetta` checkout as described in
-[`docs/open-marketplace.md`](../../../docs/open-marketplace.md).
+follow the publication procedure from a fixed `helAxis` checkout as described in
+[`docs/open-marketplace.md`](../../docs/open-marketplace.md).
 
 ## Find the manual
 
@@ -95,7 +95,7 @@ the chain that cannot be out of date — when it disagrees with a checked-in bri
 
 ## Install a plugin
 
-Install an npm-distributed plugin into the running Vetta Desktop app:
+Install an npm-distributed plugin into the running helAxis Desktop app:
 
 ```bash
 npx @vetta-org/plugin-cli add @example/vetta-plugin-demo

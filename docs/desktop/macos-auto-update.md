@@ -1,6 +1,6 @@
-# macOS 自动更新、R2 发版与排障
+# helAxis macOS 自动更新、自托管对象存储 与自托管发版
 
-本文是 Vetta Desktop macOS 更新链路的维护手册，与 [`windows-auto-update.md`](./windows-auto-update.md) 平行。两端共用同一套更新源配置、发布脚本、状态机和 CI 编排；差异集中在安装机制与产物形态，本文只展开 macOS 侧。
+本文记录 helAxis macOS 更新链路，并补充 [`windows-auto-update.md`](./windows-auto-update.md) 中的自托管发布说明。两端共用更新源配置、发布脚本、状态机和 CI 编排；差异集中在安装机制与产物形态。
 
 ## 1. 当前结论
 
@@ -9,8 +9,7 @@ macOS 当前采用以下组合：
 - `electron-updater` 的 `MacUpdater`：检查 `latest-mac.yml`、版本比较、SHA-512 校验、blockmap 差分下载和下载缓存。
 - Squirrel.Mac（Electron 内置 `autoUpdater`）：解包暂存新版本、验签、重启时原地替换 `.app`。
 - Developer ID 签名 + 公证：**不是可选项**，未签名的应用 Squirrel.Mac 直接拒绝工作。
-- R2 + Cloudflare 自定义域名：官方版本的静态更新源。
-- GitHub Releases：开源版本可选更新源。
+- 发行方 generic HTTPS feed：helAxis 更新源。
 
 更新源是**构建期配置**，与 Windows 完全一致，写在打包产物的 `app-update.yml` 里。
 
@@ -233,21 +232,21 @@ security find-identity -v -p codesigning        # 期望 1 valid identity
 
 ### 7.2 环境变量
 
-与 Windows 同构，注意同一个坑：**构建期变量走 `.env.development`，发布期变量必须 export 到 Shell**（原因见 `windows-auto-update.md` §7.1）。
+与 Windows 同构，注意同一个坑：**构建期变量走 `.env.development`，发布期变量由发行方 CI environment 注入**（原因见 `windows-auto-update.md` §7.1）。以下 generic feed、R2 bucket 和凭据均为格式示例；应替换为发行方自己的 HTTPS 地址与对象存储配置。
 
 ```dotenv
 # apps/desktop/.env.development
 VETTA_UPDATE_PROVIDER=generic
-VETTA_UPDATE_URL=https://releases.openvetta.com/desktop/test
+VETTA_UPDATE_URL=https://updates.example.com/desktop/test
 ```
 
 ```bash
 export VETTA_R2_ACCOUNT_ID=<account-id>
 export VETTA_R2_ACCESS_KEY_ID=<access-key-id>
 export VETTA_R2_SECRET_ACCESS_KEY=<secret-access-key>
-export VETTA_R2_BUCKET=vetta-releases
+export VETTA_R2_BUCKET=your-release-bucket
 export VETTA_R2_PREFIX=desktop/test
-export VETTA_UPDATE_URL=https://releases.openvetta.com/desktop/test
+export VETTA_UPDATE_URL=https://updates.example.com/desktop/test
 export VETTA_REQUIRE_MAC_SIGNATURE=1
 ```
 
@@ -606,6 +605,6 @@ install failed
 | `apps/desktop/scripts/publish-update-artifacts-r2.mjs` | R2 原子发布、缓存头、幂等校验（跨平台共用） |
 | `apps/desktop/build/entitlements.mac.plist` | hardened runtime entitlements |
 | `docs/deploy/apple-code-signing.md` | 证书申请、公证凭据、注入与故障排查 |
-| `.github/workflows/desktop-release.yml` | 三平台构建及 R2/GitHub Release 发布编排 |
+| `.github/workflows/desktop-release.yml` | 三平台构建与发行方对象存储发布编排 |
 
 修改更新链路时，必须同步检查状态机、签名与公证、双架构产物、元数据合并、R2 发布和真实旧版升级六个层面；仅让其中一个层面的测试通过不足以证明更新可用。

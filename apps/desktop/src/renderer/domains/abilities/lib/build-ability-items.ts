@@ -76,10 +76,14 @@ function physicalLedgerKey(type: string, physicalName: string): string {
 }
 
 function originsMatchSource(entry: AbilityLedgerEntry, source: AbilityCatalogSource): boolean {
-	if (source.kind === "github") {
-		if (entry.origin?.kind !== "github-marketplace") return false;
-		if (entry.origin.sourceId) return entry.origin.sourceId === source.id;
-		return entry.origin.repository === source.repository;
+	if (source.kind === "retired") {
+		return (
+			entry.origin?.kind === "retired-marketplace" &&
+			((entry.origin.sourceId ?? "retired") === source.id || entry.origin.sourceId === "helaxis-local")
+		);
+	}
+	if (source.kind === "bundled") {
+		return entry.origin?.kind === "bundled-marketplace" && entry.origin.sourceId === source.id;
 	}
 	return source.kind === "server" && (!entry.origin || entry.origin.kind === "server");
 }
@@ -95,13 +99,11 @@ function ledgerEntryMatchesCatalog(
 }
 
 function catalogSourceFromLedger(entry: AbilityLedgerEntry | undefined): AbilityCatalogSource {
-	if (entry?.origin?.kind === "github-marketplace") {
-		return {
-			kind: "github",
-			id: entry.origin.sourceId ?? entry.origin.repository,
-			name: entry.origin.sourceId ?? entry.origin.marketplace,
-			repository: entry.origin.repository,
-		};
+	if (entry?.origin?.kind === "retired-marketplace") {
+		return { kind: "retired", id: entry.origin.sourceId ?? "retired", name: "Retired source" };
+	}
+	if (entry?.origin?.kind === "bundled-marketplace") {
+		return { kind: "bundled", id: entry.origin.sourceId, name: entry.origin.marketplace };
 	}
 	return entry?.origin?.kind === "server" ? { kind: "server", id: "server" } : LOCAL_SOURCE;
 }
@@ -204,7 +206,10 @@ export function buildSkillAbilities(market: MarketAbility[], state: LocalAbility
 			isCustom,
 			isBuiltin: false,
 			fromMarket: false,
-			origin: ledgerEntry?.origin?.kind === "github-marketplace" ? ledgerEntry.origin : undefined,
+			origin:
+				ledgerEntry?.origin && ledgerEntry.origin.kind !== "server"
+					? ledgerEntry.origin
+					: undefined,
 			searchTerms: terms(name, local.alias),
 			skillProvenance: { kind: "native", scope: local.source },
 		});
@@ -341,7 +346,7 @@ function createMcpAbility(input: McpBuildInput, state: LocalAbilityState, t: TFu
 	// 安装后步骤（扫码登录等）：市场声明了才有这一项，完成状态由主进程探测。
 	const postInstallSetup = preset?.postInstallSetup;
 	const setupCompleted =
-		postInstallSetup && catalogSource.kind === "github"
+		postInstallSetup && catalogSource.kind === "bundled"
 			? (state.mcpSetupStatus[`${catalogSource.id}:${slug}`] ?? false)
 			: true;
 	const localVersion = ledgerEntry?.version;
@@ -380,7 +385,9 @@ function createMcpAbility(input: McpBuildInput, state: LocalAbilityState, t: TFu
 		fromMarket: Boolean(entry),
 		origin:
 			(entry ? getOpenCatalogOrigin(entry) : undefined) ??
-			(ledgerEntry?.origin?.kind === "github-marketplace" ? ledgerEntry.origin : undefined),
+			(ledgerEntry?.origin && ledgerEntry.origin.kind !== "server"
+				? ledgerEntry.origin
+				: undefined),
 		market: entry,
 		preset,
 		usesOAuth,
@@ -551,7 +558,9 @@ export function buildPluginAbilities(
 			fromMarket: Boolean(entry),
 			origin:
 				(entry ? getOpenCatalogOrigin(entry) : undefined) ??
-				(ledgerEntry?.origin?.kind === "github-marketplace" ? ledgerEntry.origin : undefined),
+				(ledgerEntry?.origin && ledgerEntry.origin.kind !== "server"
+					? ledgerEntry.origin
+					: undefined),
 			market: entry,
 			plugin: installedPlugin,
 			permissions: installedPlugin ? installedPlugin.permissions : toPluginPermissions(entry?.config.permissions),

@@ -3,7 +3,7 @@ import { createMcpRuntimeTool, type IMcpClient, type McpTool } from "@vetta/runt
 import { describe, expect, it } from "vitest";
 import { createCodingAgentToolProjectionPipeline } from "../src/tool-policy/tool-projection-policy.js";
 
-// openvetta/open-vetta#109: what FastMCP emits for
+// addxiaoyi/helvetta#109: what FastMCP emits for
 // `read_note(path: str, section: str | None = None, limit: int | None = None)`.
 const READ_NOTE: McpTool = {
 	name: "read_note",

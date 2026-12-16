@@ -32,7 +32,7 @@ describe("\\( \\) and \\[ \\] math aliases", () => {
 	it("parses formulas that span lines instead of crashing or hanging", () => {
 		expect(mathValues("\\(a\nb\\)")).toEqual(["a\nb"]);
 		expect(mathValues("\\[a\n\\]")).toEqual(["a\n"]);
-		// openvetta/open-vetta#107: table-like lines inside a display formula threw
+		// addxiaoyi/helvetta#107: table-like lines inside a display formula threw
 		// "Cannot access index N in a splice buffer of size N" and blanked the session.
 		expect(mathValues("\\[| a | b |\n|:--|--:|\n\\]")).toEqual(["| a | b |\n|:--|--:|\n"]);
 		expect(() => mathValues("\\[ x\n| a | b |\n|---|---|\n\\]")).not.toThrow();

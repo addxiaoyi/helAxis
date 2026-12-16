@@ -12,7 +12,6 @@ import {
 	releaseNotesPath,
 	requireReleaseNotes,
 	requireUnreleasedNotes,
-	uploadReleaseImages,
 } from "./release-notes.mjs";
 
 const roots = [];
@@ -52,7 +51,7 @@ describe("release notes addressing", () => {
 		expect(requireReleaseNotes("0.5.58", root)).toBe(".github/release-notes/v0.5.58.md");
 	});
 
-	// 缺发布说明必须拦住发版：它就是 Release 的正文，补不上就没有正文可发。
+	// 缺发布说明必须拦住发版，避免离线安装包缺少版本说明。
 	it("explains how to fix a missing release note", () => {
 		const root = fixtureRoot("0.5.59", ["0.5.58"]);
 		expect(() => requireReleaseNotes("0.5.59", root)).toThrow(/Missing release notes for v0\.5\.59/);
@@ -66,7 +65,7 @@ describe("release notes addressing", () => {
 
 describe("release notes finalisation gate", () => {
 	const READY = [
-		"# Vetta 0.5.70",
+		"# helAxis 0.5.70",
 		"<!-- release-status: unreleased -->",
 		"",
 		"## English",
@@ -81,7 +80,7 @@ describe("release notes finalisation gate", () => {
 		"",
 		"- 新的键帽组件。",
 		"",
-		"**Full Changelog**: https://github.com/openvetta/open-vetta/compare/v0.5.69...v0.5.70",
+		"**Full Changelog**: v0.5.69...v0.5.70",
 		"",
 	].join("\n");
 
@@ -91,7 +90,7 @@ describe("release notes finalisation gate", () => {
 
 	// 定稿门禁就是流水线 quality 阶段跑的同一个函数：这里失败，发版会拦在签名之前。
 	it("explains what is still missing in a single-language note", () => {
-		const root = fixtureRoot("0.5.70", ["0.5.70"], () => "# Vetta 0.5.70\n<!-- release-status: unreleased -->\n\n## 新增\n\n- 一条\n");
+		const root = fixtureRoot("0.5.70", ["0.5.70"], () => "# helAxis 0.5.70\n<!-- release-status: unreleased -->\n\n## 新增\n\n- 一条\n");
 		expect(() => checkReleaseNotes("0.5.70", root)).toThrow(/发布说明还没定稿/);
 		expect(() => checkReleaseNotes("0.5.70", root)).toThrow(/## English/);
 	});
@@ -103,11 +102,11 @@ describe("release notes finalisation gate", () => {
 });
 
 describe("release status marker", () => {
-	const unreleased = (v) => `# Vetta ${v}\n<!-- release-status: unreleased -->\n\n## 新增\n\n- 一条\n`;
+	const unreleased = (v) => `# helAxis ${v}\n<!-- release-status: unreleased -->\n\n## 新增\n\n- 一条\n`;
 
 	it("reads the three states", () => {
-		expect(parseReleaseStatus("# Vetta 0.5.70\n<!-- release-status: unreleased -->\n")).toEqual({ state: "unreleased", date: null });
-		expect(parseReleaseStatus("# Vetta 0.5.69\n<!-- release-status: released 2026-10-29 -->\n")).toEqual({
+		expect(parseReleaseStatus("# helAxis 0.5.70\n<!-- release-status: unreleased -->\n")).toEqual({ state: "unreleased", date: null });
+		expect(parseReleaseStatus("# helAxis 0.5.69\n<!-- release-status: released 2026-10-29 -->\n")).toEqual({
 			state: "released",
 			date: "2026-10-29",
 		});
@@ -133,54 +132,38 @@ describe("release status marker", () => {
 	});
 });
 
-describe("release note images", () => {
-	const url = (name) => `https://github.com/openvetta/open-vetta/releases/download/v0.6.34/${name}`;
+	describe("release note images", () => {
+	const url = (name) => name;
 	const withImages = (names) => (v) =>
-		[`# Vetta ${v}`, "<!-- release-status: unreleased -->", "", "## 中文", "", ...names.map((n) => `![介绍](${url(n)})`), ""].join("\n");
+		[`# helAxis ${v}`, "<!-- release-status: unreleased -->", "", "## 中文", "", ...names.map((n) => `![介绍](${url(n)})`), ""].join("\n");
 	const stage = (root, name, bytes) => {
-		mkdirSync(join(root, ".github/release-notes/images/v0.6.34"), { recursive: true });
-		writeFileSync(join(root, ".github/release-notes/images/v0.6.34", name), Buffer.alloc(bytes));
+		mkdirSync(join(root, "apps/desktop/resources/release-notes/images/v0.6.34"), { recursive: true });
+		writeFileSync(join(root, "apps/desktop/resources/release-notes/images/v0.6.34", name), Buffer.alloc(bytes));
 	};
 
-	it("没有配图时什么都不传", async () => {
+	it("没有配图时保持可选", () => {
 		const root = fixtureRoot("0.6.34", ["0.6.34"], withImages([]));
-		const calls = [];
-		await expect(uploadReleaseImages("0.6.34", { root, github: (args) => calls.push(args) })).resolves.toEqual([]);
-		expect(calls).toEqual([]);
+		expect(inspectReleaseImages("0.6.34", root)).toEqual({ images: [], problems: [] });
 	});
 
 	it("引用的图片本地缺失或过大都要报出来", () => {
-		const root = fixtureRoot("0.6.34", ["0.6.34"], withImages(["a.webp", "b.webp"]));
+		const root = fixtureRoot("0.6.34", ["0.6.34"], (version) => {
+			const notes = withImages(["a.webp", "b.webp"])(version);
+			return notes.replace("a.webp", "https://example.invalid/a.webp");
+		});
 		stage(root, "b.webp", 2 * 1024 * 1024);
 		const { problems } = inspectReleaseImages("0.6.34", root);
-		expect(problems.join("\n")).toContain("本地没有 .github/release-notes/images/v0.6.34/a.webp");
+		expect(problems.join("\n")).toContain("本地没有 apps/desktop/resources/release-notes/images/v0.6.34/a.webp");
+		expect(problems.join("\n")).toContain("发布说明使用本地文件和文本");
 		expect(problems.join("\n")).toContain("超过 1024KB");
 	});
 
-	it("上传到本版 Release 并逐个确认能打开", async () => {
+	it("发布说明图片来自随应用打包的本地文件", () => {
 		const root = fixtureRoot("0.6.34", ["0.6.34"], withImages(["whats-new-en.webp", "whats-new-zh.webp"]));
 		stage(root, "whats-new-en.webp", 100);
 		stage(root, "whats-new-zh.webp", 100);
-		const calls = [];
-		const checked = [];
-		const images = await uploadReleaseImages("0.6.34", {
-			root,
-			github: (args) => calls.push(args),
-			reachable: async (u) => (checked.push(u), true),
-		});
-		expect(images.map((image) => image.name)).toEqual(["whats-new-en.webp", "whats-new-zh.webp"]);
-		expect(calls).toHaveLength(1);
-		expect(calls[0].slice(0, 2)).toEqual(["release", "upload"]);
-		expect(calls[0][2]).toBe("v0.6.34");
-		expect(calls[0].at(-1)).toBe("--clobber");
-		expect(checked).toEqual([url("whats-new-en.webp"), url("whats-new-zh.webp")]);
-	});
-
-	it("上传后打不开就失败，不当作完成", async () => {
-		const root = fixtureRoot("0.6.34", ["0.6.34"], withImages(["a.webp"]));
-		stage(root, "a.webp", 100);
-		await expect(
-			uploadReleaseImages("0.6.34", { root, github: () => {}, reachable: async () => false }),
-		).rejects.toThrow(/上传后仍打不开/);
+		const { images, problems } = inspectReleaseImages("0.6.34", root);
+		expect(problems).toEqual([]);
+		expect(images.map(({ name }) => name)).toEqual(["whats-new-en.webp", "whats-new-zh.webp"]);
 	});
 });

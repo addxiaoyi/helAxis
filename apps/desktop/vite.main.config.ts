@@ -63,11 +63,10 @@ export default defineConfig(({ mode }) => {
 		define[`process.env.${key}`] = JSON.stringify(value);
 	}
 	define[`process.env.${SPEECH_INPUT_ENABLED_ENV}`] = JSON.stringify(String(speechInputBuildConfig.enabled));
-	// 固化发行配置，防止打包后意外继承启动环境；空仓库由运行时解析为 Vetta 官方源。
+	// 固化发行配置，防止打包后意外继承启动环境。
 	define["process.env.VETTA_OPEN_MARKETPLACE_REPOSITORY"] = JSON.stringify(
 		env.VETTA_OPEN_MARKETPLACE_REPOSITORY?.trim() || "",
 	);
-	// 未配置 ref 时保留“缺省”语义：官方仓库由运行时选择 gh-pages，发行方 fork 仍回退 main。
 	define["process.env.VETTA_OPEN_MARKETPLACE_REF"] = env.VETTA_OPEN_MARKETPLACE_REF?.trim()
 		? JSON.stringify(env.VETTA_OPEN_MARKETPLACE_REF.trim())
 		: "undefined";

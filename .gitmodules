@@ -1,0 +1,4 @@
+[submodule "packages/plugins"]
+	path = packages/plugins
+	url = https://github.com/addxiaoyi/helAxis-plugins.git
+	branch = codex/plugins-migration

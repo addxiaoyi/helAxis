@@ -8,11 +8,11 @@ Two ways in: install a build, or run the desktop app from this repository.
 
 Installers for macOS, Windows, and Linux:
 
-**→ [www.openvetta.com/download](https://www.openvetta.com/download)**
+Get a build from the distribution channel supplied by its maintainer.
 
-Official installers are published on the website CDN. This repository is the source. After install, the setup wizard walks through model configuration (BYOK) and permissions. Product guides: [docs.openvetta.com](https://docs.openvetta.com).
+After install, the setup wizard walks through model configuration (BYOK) and permissions. Product guides are maintained in [`apps/docs-site/content/docs/`](apps/docs-site/content/docs/).
 
-A source checkout produces the **lite** build: no Vetta login, no subscription, keys stay on your machine. Official installers may be the **full** build. The two shapes are documented in [Build Modes](docs/desktop/build-modes.en.md).
+A source checkout produces the **lite** build: no helAxis login, no subscription, and keys stay on your machine. Build modes are documented in [Build Modes](docs/desktop/build-modes.en.md).
 
 ### NixOS
 
@@ -25,24 +25,21 @@ nix profile add .#vetta  # Install with a desktop menu entry (Nix 2.30+)
 
 On Nix versions before 2.30, install with `nix profile install .#vetta`.
 
-To register `.vettapkg` files and `vetta://` links system-wide, set `inputs.open-vetta.url = "github:openvetta/open-vetta/dev";` in your flake and add the package in a NixOS module with access to `inputs`.
+To register `.vettapkg` files and `vetta://` links system-wide, add the helAxis flake input maintained for your distribution to your NixOS configuration.
 
-```nix
-environment.systemPackages = [ inputs.open-vetta.packages.x86_64-linux.vetta ];
-```
-
-For profile updates, update this checkout and run `nix profile upgrade vetta`. For a system installation, update the `open-vetta` flake input and rebuild NixOS.
+For updates, follow the installation and flake update instructions provided by your distributor.
 
 ## Develop from source
 
 Requires **Bun 1.3+** and **Node 20+**. macOS, Windows, and Linux are supported.
 
 ```bash
-git clone https://github.com/openvetta/open-vetta.git
-cd open-vetta
-git checkout dev
+git clone --recurse-submodules https://github.com/addxiaoyi/helAxis.git
+cd helAxis
 bun install
 ```
+
+For an existing checkout, run `git submodule update --init --recursive` before installing dependencies. The pinned `packages/plugins` source submodule belongs to [`helAxis-plugins`](https://github.com/addxiaoyi/helAxis-plugins); plugin implementations build through the core root workspace. The SDK, Vite tooling, and CLI stay in this repository under `packages/plugin-sdk`, `packages/plugin-vite`, and `packages/plugin-cli`.
 
 ### Desktop app
 

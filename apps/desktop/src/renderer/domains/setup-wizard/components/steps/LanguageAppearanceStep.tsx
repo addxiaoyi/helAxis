@@ -2,7 +2,7 @@ import { useLanguage } from "@shared/hooks/useLanguage";
 import { useTheme } from "@shared/hooks/useTheme";
 import { cn } from "@shared/lib/utils";
 import type { ThemeMode } from "@shared/store/atoms";
-import { THEMES } from "@shared/theme/themes";
+import { localizedThemes, STARTER_THEMES } from "@shared/theme/themes";
 import type { ThemeDef } from "@shared/theme/tokens";
 import type { LanguagePreference } from "@/shared/i18n/config";
 import { type MouseEvent, useMemo } from "react";
@@ -38,12 +38,6 @@ const MODE_OPTIONS = [
 		hintKey: "appearanceAutoHint",
 	},
 ] as const;
-
-const COLOR_THEME_LABEL_KEYS = {
-	mono: "colorThemes.mono",
-	default: "colorThemes.default",
-	sand: "colorThemes.sand",
-} as const;
 
 function CompactThemeCard({
 	theme,
@@ -149,17 +143,7 @@ export function LanguageAppearanceStep(): JSX.Element {
 		[t],
 	);
 
-	const themes = useMemo(
-		() =>
-			THEMES.map((theme) => {
-				const labelKey = COLOR_THEME_LABEL_KEYS[theme.id as keyof typeof COLOR_THEME_LABEL_KEYS];
-				return {
-					...theme,
-					label: labelKey ? t(`settings:${labelKey}`) : theme.label,
-				};
-			}),
-		[t],
-	);
+	const themes = useMemo(() => localizedThemes((key) => t(`settings:${key}`), STARTER_THEMES), [t]);
 
 	return (
 		<div className="flex w-full flex-col gap-5">

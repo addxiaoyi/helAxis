@@ -12,9 +12,9 @@ const LOCAL: SpaceState = {
 	...INITIAL_SPACES,
 	spaces: [{ id: "product", name: "Product", icon }],
 	selected: "product",
-	projects: { "/work/openvetta": "product" },
+	projects: { "/work/helvetta": "product" },
 	conversations: {},
-	locations: { product: { kind: "project", cwd: "/work/openvetta" } },
+	locations: { product: { kind: "project", cwd: "/work/helvetta" } },
 };
 
 const CLIENT: SharedSpaceData = {
@@ -22,7 +22,7 @@ const CLIENT: SharedSpaceData = {
 		{ id: "product", name: "Product", icon },
 		{ id: "client", name: "Client", icon, siblingProjects: false },
 	],
-	projects: { "/work/openvetta": "product", "/work/client": "client" },
+	projects: { "/work/helvetta": "product", "/work/client": "client" },
 	conversations: {},
 };
 

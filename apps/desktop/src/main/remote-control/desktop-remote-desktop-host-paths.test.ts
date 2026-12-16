@@ -11,11 +11,9 @@ describe("resolveDesktopRemoteDesktopHostPaths", () => {
 	});
 
 	it("uses dist for development", () => {
-		expect(
-			resolveDesktopRemoteDesktopHostPaths({ appRoot: "C:/open-vetta/apps/desktop", isPackaged: false }),
-		).toEqual({
-			preloadPath: join("C:/open-vetta/apps/desktop", "dist", "preload", "remote-desktop.js"),
-			pagePath: join("C:/open-vetta/apps/desktop", "dist", "renderer", "remote-desktop-host.html"),
+		expect(resolveDesktopRemoteDesktopHostPaths({ appRoot: "C:/helvetta/apps/desktop", isPackaged: false })).toEqual({
+			preloadPath: join("C:/helvetta/apps/desktop", "dist", "preload", "remote-desktop.js"),
+			pagePath: join("C:/helvetta/apps/desktop", "dist", "renderer", "remote-desktop-host.html"),
 		});
 	});
 });

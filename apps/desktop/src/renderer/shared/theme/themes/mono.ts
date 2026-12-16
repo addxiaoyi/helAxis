@@ -4,7 +4,7 @@ import { defaultTheme } from "./default";
 // 「默认」主题：经典色板基础上把主色替换为黑/白。
 // 深色模式 primary = 白，浅色模式 primary = 黑；ring 与 primary 一致。
 
-export const monoTheme: ThemeDef = {
+export const monoTheme = {
 	id: "mono",
 	label: "Default",
 	dark: {
@@ -55,4 +55,4 @@ export const monoTheme: ThemeDef = {
 		// card hover；略深于 card，但不过重
 		accent: "rgb(224, 224, 224)",
 	},
-};
+} as const satisfies ThemeDef;

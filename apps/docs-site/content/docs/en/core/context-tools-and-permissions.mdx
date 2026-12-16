@@ -9,7 +9,7 @@ description: Control what the Agent can see, which tools it can call, and when i
   <li>Validate a task with the sandbox and one-time approvals first</li>
 </Takeaways>
 
-Task quality depends on three things: what context the Agent receives, which tools it may use, and whether an action crosses the current permission boundary. Vetta presents the three separately so you can make an explicit trade-off between speed and risk.
+Task quality depends on three things: what context the Agent receives, which tools it may use, and whether an action crosses the current permission boundary. helAxis presents the three separately so you can make an explicit trade-off between speed and risk.
 
 ## What goes into a model call
 
@@ -20,7 +20,7 @@ Task quality depends on three things: what context the Agent receives, which too
     <PanelItem title="Images">Pasted or attached screenshots, interfaces, and visual references</PanelItem>
     <PanelItem title="Project instructions">`AGENTS.md` and `CLAUDE.md` in the project, holding long-lived rules</PanelItem>
   </PanelGroup>
-  <PanelGroup title="Vetta adds">
+  <PanelGroup title="helAxis adds">
     <PanelItem title="Skills">Reusable methods and work modes chosen with `/`</PanelItem>
     <PanelItem title="Knowledge">Long-lived cross-project material, when knowledge retrieval is on for the turn</PanelItem>
     <PanelItem title="Plugins / MCP">External tools and data from enabled capabilities</PanelItem>
@@ -48,7 +48,7 @@ Images dragged in from outside become attachments; other files usually become re
 
 ## Tools and execution modes
 
-Vetta's tools read and edit files, run commands, search content, and maintain todos; plugins and MCP can add further actions.
+helAxis's tools read and edit files, run commands, search content, and maintain todos; plugins and MCP can add further actions.
 
 <Fork>
   <ForkPane kicker="DEFAULT" title="Sandboxed">
@@ -76,8 +76,8 @@ If the project's [workspace](/core/workspaces-and-sessions/#group-with-workspace
 ## Handle permission requests
 
 <MediaFrame portrait>
-  <img src="/images/product/permission-choice.webp" alt="Vetta asks the user to choose and confirm during execution" width="900" height="1640" />
-  <figcaption>When a decision or a high-impact action is needed, Vetta puts the choice back into the execution instead of handling it silently.</figcaption>
+  <img src="/images/product/permission-choice.webp" alt="helAxis asks the user to choose and confirm during execution" width="900" height="1640" />
+  <figcaption>When a decision or a high-impact action is needed, helAxis puts the choice back into the execution instead of handling it silently.</figcaption>
 </MediaFrame>
 
 The permission drawer in the input area lists pending requests:

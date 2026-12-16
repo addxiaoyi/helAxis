@@ -27,8 +27,15 @@ function rendererAssetRoot(): string {
 	return app.isPackaged ? join(app.getAppPath(), "renderer") : join(process.cwd(), "src", "renderer", "public");
 }
 
+function marketplaceAssetRoot(): string {
+	return app.isPackaged
+		? join(process.resourcesPath, "helaxis-marketplace")
+		: join(process.cwd(), ".artifacts", "helaxis-marketplace");
+}
+
 const ASSET_ROOTS = {
 	renderer: rendererAssetRoot,
+	marketplace: marketplaceAssetRoot,
 } satisfies Record<AppAssetScope, () => string>;
 
 function resolveAssetPath(scope: AppAssetScope, relativePath: string): string {

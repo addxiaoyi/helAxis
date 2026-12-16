@@ -8,7 +8,7 @@ export const UNAVAILABLE_MODEL_PROVIDER = "vetta-no-model";
 const UNAVAILABLE_MODEL_ID = "unavailable";
 
 export const DEFAULT_UNAVAILABLE_MODEL_MESSAGE =
-	"No model is available. Add a model provider in Settings, or connect Vetta in Magpie, then try again.";
+	"No model is available. Configure a provider in Settings, then try again.";
 
 /**
  * 一个模型都没有时,恢复已有会话用的占位模型。

@@ -26,6 +26,7 @@ import { ABILITY_LEDGER_SCHEMA_VERSION, migrateAbilityLedgerConfig } from "./abi
  * 而 logger 会连带 electron-log/main（node 测试环境下加载不了 electron）。
  */
 const ledgerPath = join(getVettaHomePath(), "abilities.json");
+const retiredMarketplaceSourceId = "vetta-official";
 const skillsBaseDir = join(getVettaHomePath(), "skills");
 const pluginsBaseDir = join(getVettaHomePath(), "plugins");
 const mcpConfigPath = join(getVettaHomePath(), "agent", "mcp.json");
@@ -60,18 +61,33 @@ function parseEntry(value: unknown): AbilityLedgerEntry | null {
 		if (candidate.kind === "server") {
 			origin = { kind: "server" };
 		} else if (
-			candidate.kind === "github-marketplace" &&
+			(candidate.kind === "retired-marketplace" || candidate.kind === "github-marketplace") &&
 			typeof candidate.marketplace === "string" &&
-			typeof candidate.marketplaceVersion === "string" &&
-			typeof candidate.repository === "string"
+			typeof candidate.marketplaceVersion === "string"
 		) {
+			const wasOfficialGithubMarketplace =
+				candidate.kind === "github-marketplace" && candidate.sourceId === retiredMarketplaceSourceId;
 			origin = {
-				kind: "github-marketplace",
-				...(typeof candidate.sourceId === "string" ? { sourceId: candidate.sourceId } : {}),
+				kind: wasOfficialGithubMarketplace ? "bundled-marketplace" : "retired-marketplace",
+				...(wasOfficialGithubMarketplace
+					? { sourceId: "helaxis-local" }
+					: typeof candidate.sourceId === "string"
+						? { sourceId: candidate.sourceId }
+						: {}),
 				marketplace: candidate.marketplace,
 				marketplaceVersion: candidate.marketplaceVersion,
-				repository: candidate.repository,
-				...(typeof candidate.ref === "string" ? { ref: candidate.ref } : {}),
+			};
+		} else if (
+			candidate.kind === "bundled-marketplace" &&
+			typeof candidate.sourceId === "string" &&
+			typeof candidate.marketplace === "string" &&
+			typeof candidate.marketplaceVersion === "string"
+		) {
+			origin = {
+				kind: "bundled-marketplace",
+				sourceId: candidate.sourceId,
+				marketplace: candidate.marketplace,
+				marketplaceVersion: candidate.marketplaceVersion,
 			};
 		}
 	}
@@ -88,10 +104,17 @@ function parseEntry(value: unknown): AbilityLedgerEntry | null {
 		installedAt: entry.installedAt,
 		...(origin ? { origin } : {}),
 		...(configVersion ? { configVersion } : {}),
-		...(catalogId ? { catalogId } : {}),
+	...(catalogId && !hasOfficialMarketplaceOrigin(entry) ? { catalogId } : {}),
 		...(slug ? { slug } : {}),
 		...(runtimeName ? { runtimeName } : {}),
 	};
+}
+
+function hasOfficialMarketplaceOrigin(entry: Record<string, unknown>): boolean {
+	const origin = entry.origin;
+	if (origin == null || typeof origin !== "object" || Array.isArray(origin)) return false;
+	const candidate = origin as Record<string, unknown>;
+	return candidate.kind === "github-marketplace" && candidate.sourceId === retiredMarketplaceSourceId;
 }
 
 function normalizeLedgerConfig(value: unknown): PersistedAbilityLedger {
@@ -117,12 +140,26 @@ function readLedgerFile(): AbilityLedger {
 		const parsed: unknown = JSON.parse(readFileSync(ledgerPath, "utf-8"));
 		const migration = migrateAbilityLedgerConfig(parsed);
 		const config = normalizeLedgerConfig(migration.config);
-		if (migration.migrated) atomicWriteJSON(ledgerPath, config);
+		if (migration.migrated || hasRetiredMarketplaceOrigin(parsed)) atomicWriteJSON(ledgerPath, config);
 		return config.entries;
 	} catch {
 		// 台账损坏时按空台账处理：下一次安装会重新写出（与 skills-manifest / plugins-manifest 同惯例）。
 		return {};
 	}
+}
+
+function hasRetiredMarketplaceOrigin(value: unknown): boolean {
+	if (value == null || typeof value !== "object" || Array.isArray(value)) return false;
+	const record = value as Record<string, unknown>;
+	const entries = record.entries;
+	if (entries == null || typeof entries !== "object" || Array.isArray(entries)) return false;
+	return Object.values(entries as Record<string, unknown>).some((entry) => {
+		if (entry == null || typeof entry !== "object" || Array.isArray(entry)) return false;
+		const origin = (entry as Record<string, unknown>).origin;
+		if (origin == null || typeof origin !== "object" || Array.isArray(origin)) return false;
+		const record = origin as Record<string, unknown>;
+		return record.kind === "github-marketplace" || record.sourceId === retiredMarketplaceSourceId;
+	});
 }
 
 function writeLedgerFile(ledger: AbilityLedger): void {

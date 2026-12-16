@@ -22,7 +22,7 @@ import {
 } from "../../src/kernel/index.js";
 import { StatelessAgentCoreTurnEngine } from "../../src/kernel/stateless-agent-core-turn-engine.js";
 
-// 后台任务完成时回合可能还在跑工具；通知应在同一回合的下一次模型调用送达（openvetta/open-vetta#116）。
+// 后台任务完成时回合可能还在跑工具；通知应在同一回合的下一次模型调用送达（addxiaoyi/helvetta#116）。
 describe("AgentSession context delivered during an active turn", () => {
 	it("reaches the next model call of the same turn instead of waiting for a continuation turn", async () => {
 		const harness = await createHarness({
